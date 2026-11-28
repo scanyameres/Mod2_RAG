@@ -20,7 +20,7 @@ All modules are in `src/scanya_ae_afa_updated0209_2_5/`.
 | Guard | `guard.py` | `check_question()`: a small, cheap model (`settings.GUARD_MODEL`) judges each question with structured output before the chat agent runs: prompt injection, off-topic and harmful requests are blocked. No Streamlit code. |
 | Chat agent | `agent.py` | `answer_question()`: a LangChain agent (`create_agent`) with six tools, `search_documentation`, `read_passages`, `calculate`, `write_document`, `get_document_template` and `draw_decision_diagram`. Yields its steps as `Event`s. No Streamlit code. |
 | Decision diagrams | `diagrams.py` | `check()` and `to_mermaid()`: a diagram the model describes as data (steps: start / question / step / result, with arrows) is checked and turned into Mermaid text; `html_page()` draws it in the browser with mermaid.js. No Streamlit code. |
-| Workspace | `workspace.py` | `Workspace`: what one conversation works with besides the messages: project input (the user's files and notes), the work product, and the numbered sources. No Streamlit code. |
+| Workspace | `workspace.py` | `Workspace`: what one conversation works with besides the messages: project input (the user's files and notes), the work product, the decision diagrams and the numbered sources. No Streamlit code. |
 | Prompts | `prompts.py` | The system prompt, the guard's prompts and the fixed tool answers, as constants. |
 | Search | `retrieval.py` | `search()`: vector search + keyword search merged with Reciprocal Rank Fusion; keyword part can be switched off. |
 | Search index | `store.py` → `data/index/` | One LanceDB table with text, embedding and metadata of every chunk. The only module that talks to the database. |
@@ -39,7 +39,7 @@ All modules are in `src/scanya_ae_afa_updated0209_2_5/`.
 | Config | `config.py` | Taken from the Sprint 1 project: `get_client()` (OpenAI SDK client for OpenRouter, key from `.env` / the environment), plus `get_chat_model()` for LangChain. |
 | Settings | `settings.py` | Constants: folders, model names, chunk and search parameters, limits. |
 | Streamlit config | `.streamlit/config.toml`, `.streamlit/secrets.toml.example` | Accent colour and upload size limit; template of the Secrets of the hosted app. |
-| Tests | `tests/test_backbone.py`, `tests/test_history_and_costs.py`, `tests/test_build_index.py`, `tests/test_guard.py`, `tests/test_admin.py`, `tests/test_flow_diagram.py`, `tests/test_translations.py` (languages and export), `tests/test_diagrams.py`; fakes in `tests/fakes.py` | Offline tests with fake models and a fixed price list (`uv run pytest`). |
+| Tests | `tests/test_backbone.py`, `tests/test_history_and_costs.py`, `tests/test_build_index.py`, `tests/test_guard.py`, `tests/test_admin.py`, `tests/test_flow_diagram.py`, `tests/test_translations.py` (languages and export), `tests/test_diagrams.py`, `tests/test_calculator.py`, `tests/test_templates.py`; fakes in `tests/fakes.py` | Offline tests with fake models and a fixed price list (`uv run pytest`). |
 | Documentation | `docs/` | Task description (`125.md`), this file, task tracker (`TASKS.md`: status of the core and optional tasks) and diagrams (`Schema.png`, `model_costs.png`). `README.md` and `CLAUDE.md` stay in the root, where GitHub, `pyproject.toml` and Claude Code look for them. |
 | README | `README.md` | Features, setup, how to run. |
 
@@ -76,20 +76,24 @@ After reading the passages the model may search again, with other words or for a
 
 Imports go one way, in layers:
 
-- **Pages:** `app.py` → `language.py`, `auth.py`, `page_chat.py`, `page_library.py`, `page_history.py` → `agent.py`, `workspace.py`, `export.py`, `library.py`, `user_store.py`, `pricing.py`, `categories.py`, `settings.py`. All of them look texts up through `language.py` → `translations.py`. `page_history.py` also uses `page_chat.open_conversation()`.
-- **Logic:** `agent.py` → `guard.py`, `retrieval.py`, `workspace.py`, `prompts.py`, `config.py`; `library.py` → `chunking.py`, `embeddings.py`, `store.py`; `retrieval.py` → `store.py`, `embeddings.py`; `workspace.py` → `chunking.py`.
+- **Pages:** `app.py` → `language.py`, `auth.py`, `page_chat.py`, `page_library.py`, `page_history.py` → `agent.py`, `workspace.py`, `export.py`, `diagrams.py`, `flow_diagram.py`, `library.py`, `app_settings.py`, `user_store.py`, `pricing.py`, `categories.py`, `settings.py`. All of them look texts up through `language.py` → `translations.py`. `page_history.py` also uses `page_chat.open_conversation()`.
+- **Logic:** `agent.py` → `guard.py`, `retrieval.py`, `calculator.py`, `templates.py`, `diagrams.py`, `workspace.py`, `prompts.py`, `config.py`; `library.py` → `chunking.py`, `embeddings.py`, `store.py`; `retrieval.py` → `store.py`, `embeddings.py`; `workspace.py` → `chunking.py`; `flow_diagram.py` → `templates.py` (the template list of its guide); `app_settings.py` → `history_backup.py`.
 - **Services:** `embeddings.py` → `config.py`; `store.py` → LanceDB; `user_store.py` → `pricing.py` (totals), JSON files; `pricing.py` → OpenRouter models endpoint. `settings.py`, `prompts.py` and `translations.py` are constants only (`translations.text()` aside). `flow_diagram.py`, `workspace.py` and `export.py` use `translations.py` for the labels they write.
 
 | Module | Function / class | What it does |
 |---|---|---|
 | `agent.py` | `answer_question(question, history, workspace, active_category_ids, model_name, hybrid, top_k, max_searches, use_guard, language)` | Runs the guard; if allowed, builds the six tools and the system prompt for this answer, runs the agent loop and yields `Event`s (`tool_call`, `tool_result`, `usage`, `answer`, or `blocked`). Changes the workspace (sources, work product). |
 | `guard.py` | `check_question(question, history, language="English")` → `GuardResult` | `allowed`, the reason for the user if not (in `language`; empty if the reply had no readable verdict), and the usage of the guard's request. Model errors are raised (fail closed); a reply without a readable verdict counts as blocked. |
-| | `validate_question(question)` | Empty or too long (`MAX_QUESTION_LENGTH`): returns the key of the message in `translations.py`, else `None`. |
+| `agent.py` | `validate_question(question)` | Empty or too long (`MAX_QUESTION_LENGTH`): returns the key of the message in `translations.py`, else `None`. |
 | `workspace.py` | `Workspace.add_project_file()`, `project_input()`, `project_input_is_cut()` | Read a project file; build the text sent to the model (cut at `MAX_PROJECT_INPUT_CHARS`). |
 | | `Workspace.add_source(hit)`, `sources_by_number()` | Give a passage its fixed number; list sources. |
 | | `Workspace.export_document(language)`, `reference_list()`, `citation_numbers(text)` | Work product as Markdown with a reference list; numbers cited in a text. |
 | `export.py` | `to_markdown(conversation, language)`, `to_csv(conversation)`, `to_json(conversation)` | The conversation (the dict saved in the history) as a download. CSV with a BOM, so Excel reads the accents. |
 | | `document_pdf(workspace, language)` | The work product (title, document, cited references) as PDF bytes. |
+| | `Workspace.set_diagram(title, steps)` | Add a decision diagram, or replace the one with the same title. |
+| `diagrams.py` | `check(steps)`, `to_mermaid(steps)`, `html_page(mermaid_text)` | Error message for the model or `None`; Mermaid text with own node ids and escaped labels; HTML page that draws it with mermaid.js. |
+| `flow_diagram.py` | `diagram_html(...)`, `next_stage(current, kind, tool)`, `category_colours(category_ids)` | The flow diagram as HTML; the step that runs after an agent event; the green shade of each document type. |
+| `app_settings.py` | `load()`, `save(values)`, `reset()`, `checked(values)` | The admin's settings for everyone, repaired to valid values. |
 | `translations.py` | `text(key, language, **values)` | The text in that language with its placeholders filled in; unknown language → English. |
 | `language.py` | `t(key, **values)`, `current()`, `picker()` | The same in the user's language; the flag buttons. |
 | `retrieval.py` | `search(query, categories, hybrid, k)` → `Hit` | 20 candidates per search, best `k` after merging (6 by default). A `Hit` has text, file, page, category, the merged score, and for each search its rank and raw match value (`similarity`, `keyword_score`). |
@@ -110,7 +114,7 @@ Imports go one way, in layers:
 | | `request_cost()`, `total_cost(usage)`, `total_tokens(usage)`, `format_usd()` | Cost of one request (`None` if no price is known: counted as `unpriced`); totals over all models; display format. |
 | `page_chat.py` | `open_conversation(conversation)` | Loads a saved conversation into the session state (used by `page_history.py`). |
 
-Session state of the Assistant page (`st.session_state`): `messages` (answers with their `steps`, `sources` and the `settings` they were made with), `workspace`, `active_categories`, `hybrid`, `top_k`, `max_searches`, `model_name`, `usage`, `conversation_id`, `unsaved`, `owner` (who was logged in at the last draw), `language` (set by the flag buttons), `pending_question` / `answering` (a question sent and the run that answers it), `chat_notice` (a warning or error shown in the chat after that run), and two counters (`conversation`, `upload_round`) used in widget keys. The login state (`authentication_status`, `username`) is kept there by `streamlit-authenticator`.
+Session state of the Assistant page (`st.session_state`): `messages` (answers with their `steps`, `sources` and the `settings` they were made with), `workspace`, `active_categories`, `hybrid`, `top_k`, `max_searches`, `model_name`, `usage`, `conversation_id`, `unsaved`, `owner` (who was logged in at the last draw), `session_cost` (what this browser session spent, for the spending limit without login), `output_view` / `output_seen` (the Output view shown, and what each view held when last shown), `language` (set by the flag buttons), `pending_question` / `answering` (a question sent and the run that answers it), `chat_notice` (a warning or error shown in the chat after that run), and two counters (`conversation`, `upload_round`) used in widget keys. The login state (`authentication_status`, `username`) is kept there by `streamlit-authenticator`.
 
 ## Decisions
 
@@ -126,7 +130,7 @@ Session state of the Assistant page (`st.session_state`): `messages` (answers wi
 - **Search is a tool of an agent, not a fixed step.** The model writes the search query itself (follow-up questions become complete queries) and can search several times. Tools are built per answer and bound to the active categories, so the model cannot search a switched-off type.
 - **Passage numbers are fixed for the whole conversation** (kept in the `Workspace`). This is what makes references reliable: `[3]` means the same passage in every answer, in the work product and in the References tab.
 - **References show the retrieved text itself**, with document, section and page, not a summary by the model. Chunks never span pages or sections, so both are exact. Cost: a rule continuing on the next page is split in two chunks.
-- **Sections are recognised by cautious rules, not by a model** (`chunking._SectionTracker`): Markdown headings, legal structure ("Erster Teil", "Abschnitt 2", "§ 14", "Art. 6", also with the title on the next line), and numbered headings ("4 Bäder", "4.2 Lüftung"). A line only counts if it is short and does not read like a sentence; "§ 14 Abs. 2 gilt …" or "3 Stellplätze je Wohnung …" stay text. A wrong section in a reference is worse than none, so a document without recognisable headings simply gets page-only references. The Knowledge base page shows the number of sections found per document, to check this. Not yet tried on real regulation files.
+- **Sections are recognised by cautious rules, not by a model** (`chunking._SectionTracker`): Markdown headings, legal structure ("Erster Teil", "Abschnitt 2", "§ 14", "Art. 6", also with the title on the next line), and numbered headings ("4 Bäder", "4.2 Lüftung"). A line only counts if it is short and does not read like a sentence; "§ 14 Abs. 2 gilt …" or "3 Stellplätze je Wohnung …" stay text. A wrong section in a reference is worse than none, so a document without recognisable headings simply gets page-only references. The Knowledge base page shows the number of sections found per document, to check this. On the real documents sections were found in all 16 (636 in the Codi d'Accessibilitat), but only a few in RITE and RSCIEI, whose references mostly name the page only.
 - **File name and section headings are searched with the passage** (`search_text`), so "ventilation in bathrooms" also finds a passage that only states a value below the heading "Bäder › Lüftung". The passage shown to the user stays the original text.
 - **Project input goes into the prompt, not into the knowledge base.** It describes the project and is usually short; the model should always see it. It is capped at 30,000 characters because it is sent with every question. Rules must come from the knowledge base only.
 - **The work product is written by a tool** (`write_document`), always as the complete document, and shown next to the chat. The current version is part of the system prompt, so "add a section on escape routes" works as an iteration.
@@ -164,8 +168,9 @@ Session state of the Assistant page (`st.session_state`): `messages` (answers wi
 flowchart TD
     subgraph Sidebar
         PI["Project input<br/>files + notes"]
-        SE["Settings<br/>document types, hybrid, model"]
+        SE["Documents to search<br/>document types, hybrid"]
     end
+    CS["Below the question field<br/>model, passages, searches"]
     Q["Chat: question"] --> V{"validate_question()"}
     V -- "empty / too long" --> W["st.warning"]
     V -- ok --> G{"guard.check_question()<br/>small model"}
@@ -174,6 +179,7 @@ flowchart TD
     PI --> WS["Workspace"]
     WS --> A
     SE --> A
+    CS --> A
     A --> M{"Chat model<br/>(OpenRouter)"}
     M -- "search_documentation(query)" --> R["retrieval.search()"]
     R --> VS["store.vector_search()<br/>embeddings, cosine"]
@@ -181,6 +187,7 @@ flowchart TD
     VS --> F["reciprocal_rank_fusion()<br/>best 6, numbered by the Workspace"]
     KS --> F
     F --> M
+    M -- "read_passages(numbers)" --> WS
     M -- "write_document(title, content)" --> D["Workspace: work product"]
     D --> M
     M -- "calculate(expression, inputs with passage [n])" --> CA["calculator.evaluate()"]

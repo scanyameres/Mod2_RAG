@@ -4,7 +4,7 @@ Core and optional tasks from `125.md`. Bonus points need **at least 2 Medium and
 
 Legend: `[x]` done · `[~]` partially done · `[ ]` not started
 
-Summary (2026-11-26): all core tasks done. Optional: Easy 3 of 4 (the fourth partly), Medium 8 of 10, Hard 2 of 7, so the bonus rule is met.
+Summary (2026-11-28): all core tasks done. Optional: Easy 4 of 4, Medium 8 of 10, Hard 2 of 7, so the bonus rule is met.
 
 ## Core
 
@@ -55,7 +55,7 @@ Summary (2026-11-26): all core tasks done. Optional: Easy 3 of 4 (the fourth par
 - [x] 5.2 Show relevant context and sources.
   - Below each answer: the cited passages with document, section, page, document type, how they were found, and the exact text. Output section: References view with every passage of the conversation; Search steps view with all passages the model was given for each search, best first, with their match values (`page_chat._passage_list()`).
 - [x] 5.3 Display tool call results.
-  - "Steps" box of each answer: every search with its query and the passages found, every re-read and every write of the work product. The Search steps view shows the same per answer in full (`page_chat._show_search_steps()`). The work product itself is shown in the Output section.
+  - "Steps" box of each answer: every search with its query and the passages found, every re-read, every calculation (value, formula, source of each input), every template fetched, every decision diagram and every write of the work product. The Search steps view shows the same per answer in full (`page_chat._show_search_steps()`). The work product itself is shown in the Output section.
 - [x] 5.4 Include progress indicators for long operations.
   - `st.status` box while an answer is generated, listing each step live and naming the running stage ("Checking the question…", "Reading the knowledge base…"); the flow diagram pulses on the running step; per-file progress while documents are indexed; spinner for the index rebuild.
 
@@ -67,8 +67,8 @@ Summary (2026-11-26): all core tasks done. Optional: Easy 3 of 4 (the fourth par
   - Search steps view (`page_chat._search_steps_tab()`): for each answer the path of the agent (Question → Search 1 → Search 2 → Answer), the settings used, and for every search the passages given to the model with two bars each: similarity by meaning and keyword score (`retrieval.Hit.similarity`, `keyword_score`), and a mark on the passages the answer cites. Flow diagram of the answer steps (`flow_diagram.py`), animated while an answer runs.
 - [x] 3. Include source citations in responses.
   - `[n]` citations in answers and in the work product; numbers stay fixed for the whole conversation (`Workspace.add_source()`).
-- [~] 4. Add an interactive help feature or chatbot guide.
-  - Done: example questions in an empty chat, a "?" help text on every setting, explanations in the empty output views. Missing: a guide (e.g. a "How to use" box or clickable example questions).
+- [x] 4. Add an interactive help feature or chatbot guide.
+  - An empty chat shows a welcome line and example requests that are asked with one click (`page_chat.EXAMPLE_REQUESTS`, `_ask()`); a "?" help text on every setting and on the project input; a "?" guide on the Knowledge base and Tools boxes of the flow diagram explaining what the tools do and produce, with the list of document templates (`flow_diagram._help()`); explanations in the empty output views. Possible improvement: a step-by-step tour.
 
 ## Medium
 
@@ -111,7 +111,7 @@ Summary (2026-11-26): all core tasks done. Optional: Easy 3 of 4 (the fourth par
 - Project input: the user's own files and notes describe the project and are sent to the model with every question, without entering the knowledge base (`workspace.py`).
 - Work product next to the chat, written and revised by the assistant, with download.
 - Prompts in their own file (`prompts.py`); constants in `settings.py`; interface texts in `translations.py`.
-- Offline tests (`tests/test_backbone.py`, `test_history_and_costs.py`, `test_build_index.py`, `test_guard.py`, `test_admin.py`, `test_flow_diagram.py`, `test_translations.py`, `test_diagrams.py`; `uv run pytest`): tests plus one check per interface text (276 in all), with fake models and a fixed price list, no API key needed.
+- Offline tests (`tests/test_backbone.py`, `test_history_and_costs.py`, `test_build_index.py`, `test_guard.py`, `test_admin.py`, `test_flow_diagram.py`, `test_translations.py`, `test_diagrams.py`, `test_calculator.py`, `test_templates.py`; `uv run pytest`): tests plus one check per interface text (309 in all, all passing on 2026-11-28), with fake models and a fixed price list, no API key needed.
 - Command-line build tool (`build_index.py`, `build_index.bat`): updates the index from `data/library/` (`library.sync_index()`) or rebuilds it (`--rebuild`); both ask first and show the estimated embedding cost, and compact the index afterwards. The Rebuild button of the Knowledge base page asks as well.
 - Login, history and costs reuse the Sprint 1 modules `auth.py`, `user_store.py` and `pricing.py`, adapted to conversations and to the LangChain agent.
 - `docs/Architecture.md` summarises the components and decisions; all documentation except `README.md` and `CLAUDE.md` is in `docs/`.
