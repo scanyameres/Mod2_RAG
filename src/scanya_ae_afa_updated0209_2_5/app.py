@@ -46,11 +46,12 @@ st.set_page_config(page_title=t("page_title"), page_icon=":material/architecture
 # 4. The colour code (flow_diagram.COLOURS): each control and view has the colour of the step
 #    of the flow diagram it changes or shows. Green = knowledge base (Documents to search,
 #    References), blue = model (the settings below the chat, Search steps), orange = work
-#    product; the chat is neutral grey, like You and Answer. The output view buttons take the
+#    product (Work product and Diagrams views); the chat is neutral grey, like You and Answer. The output view buttons take the
 #    colour of their view. The tints are see-through, so dark mode still works.
 # 5. The page links at the top start where the main content starts ("Assistant" above "Chat").
 # 6. No row of min/max numbers below the chat's sliders: the range is in their labels (page_chat.py).
-# 7. In a narrow window the output view buttons lose their icons and get smaller, so they fit on one row.
+# 7. In a narrow window the output view buttons lose their icons and get smaller, so the four
+#    fit on one row (below VIEW_ICONS_MIN_WIDTH; with icons they need about that much).
 # 8. The flags on the language buttons (language.FLAG_CSS).
 # 9. Small export buttons (Markdown, CSV, JSON) in one row (page_chat._export_menu()).
 # 10. Chat: the user's questions on the right, avatar on the right side, in a light grey
@@ -67,6 +68,7 @@ st.set_page_config(page_title=t("page_title"), page_icon=":material/architecture
 BOX_HEIGHT = "calc(100vh - 27.5rem)"  # Chat box and output boxes.
 BOX_MIN_HEIGHT = "12rem"  # In a low window the page scrolls rather than squeezing the boxes further.
 SIDE_PADDING = "2rem"
+VIEW_ICONS_MIN_WIDTH = "1700px"  # Window width from which the output view buttons show icons.
 NAV_INDENT = "1rem"  # SIDE_PADDING minus the header's own padding (1rem), measured.
 KNOWLEDGE, MODEL, OUTPUT, NEUTRAL = (
     flow_diagram.COLOURS[name] for name in ("knowledge", "model", "output", "neutral")
@@ -91,6 +93,7 @@ st.html(
     [data-testid='stMainBlockContainer'] {{ padding: 3.5rem {SIDE_PADDING} 1rem {SIDE_PADDING}; }}
     [data-testid='stLayoutWrapper']:has(> .st-key-chat_box),
     [data-testid='stLayoutWrapper']:has(> .st-key-document_box),
+    [data-testid='stLayoutWrapper']:has(> .st-key-diagrams_box),
     [data-testid='stLayoutWrapper']:has(> .st-key-references_box),
     [data-testid='stLayoutWrapper']:has(> .st-key-steps_box) {{
         height: {BOX_HEIGHT} !important; flex: 0 0 {BOX_HEIGHT} !important; min-height: {BOX_MIN_HEIGHT}; }}
@@ -101,19 +104,20 @@ st.html(
     .st-key-documents_to_search {{ background: rgba({KNOWLEDGE}, 0.08); border-radius: 0.5rem; padding: 0.5rem 0.75rem; }}
     .st-key-chat_box {{ background: rgba({NEUTRAL}, 0.035); }}
     .st-key-chat_settings {{ background: rgba({MODEL}, 0.08); border-radius: 0.5rem; padding: 0.3rem 0.75rem; }}
-    .st-key-document_box {{ background: rgba({OUTPUT}, 0.06); }}
+    .st-key-document_box, .st-key-diagrams_box {{ background: rgba({OUTPUT}, 0.06); }}
     .st-key-references_box {{ background: rgba({KNOWLEDGE}, 0.06); }}
     .st-key-steps_box {{ background: rgba({MODEL}, 0.06); }}
     .st-key-output_view button:nth-of-type(1) {{ --rgb: {OUTPUT}; }}
-    .st-key-output_view button:nth-of-type(2) {{ --rgb: {KNOWLEDGE}; }}
-    .st-key-output_view button:nth-of-type(3) {{ --rgb: {MODEL}; }}
+    .st-key-output_view button:nth-of-type(2) {{ --rgb: {OUTPUT}; }}
+    .st-key-output_view button:nth-of-type(3) {{ --rgb: {KNOWLEDGE}; }}
+    .st-key-output_view button:nth-of-type(4) {{ --rgb: {MODEL}; }}
     .st-key-output_view button {{ background: rgba(var(--rgb), 0.08) !important;
         border-color: rgba(var(--rgb), 0.4) !important; color: inherit !important; }}
     .st-key-output_view button[kind='segmented_controlActive'] {{ background: rgba(var(--rgb), 0.26) !important;
         border-color: rgb(var(--rgb)) !important; font-weight: 600; }}
     [data-testid='stTopNav'] {{ margin-left: {NAV_INDENT}; }}
     .st-key-chat_settings [data-testid='stSliderTickBar'] {{ display: none; }}
-    @media (max-width: 1250px) {{
+    @media (max-width: {VIEW_ICONS_MIN_WIDTH}) {{
         .st-key-output_view button span:has(> [data-testid='stIconMaterial']) {{ display: none; }}
         .st-key-output_view button {{ padding: 0 0.4rem !important; }}
         .st-key-output_view button p {{ font-size: 0.8rem; }} }}

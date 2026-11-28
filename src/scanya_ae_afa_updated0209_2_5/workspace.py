@@ -6,6 +6,8 @@ messages (no Streamlit code, no API calls).
   question; they are NOT added to the knowledge base.
 - Work product: a Markdown document the assistant writes and revises on request (a list of
   applicable rules, a checklist, a report ...), shown next to the chat.
+- Diagrams: decision diagrams (flowcharts, diagrams.py) the assistant draws on request, shown in the Diagrams view next to the chat; one per title, a
+  new version replaces the old one.
 - Sources: every knowledge-base passage found in this conversation, each with a fixed
   number. "[3]" means the same passage in every answer and in the work product.
 
@@ -54,6 +56,13 @@ class Workspace:
     document_title: str = ""
     document: str = ""  # The work product (Markdown); empty until the assistant writes one.
     sources: dict[str, dict] = field(default_factory=dict)  # Chunk id -> source (see add_source).
+    # Decision diagrams, oldest first: {"title": str, "steps": [step dicts, see diagrams.py]}.
+    diagrams: list[dict] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        # Conversations saved while the app could also draw plan sketches may hold some; they
+        # are no longer shown.
+        self.diagrams = [diagram for diagram in self.diagrams if "steps" in diagram]
 
     # --- Project input ---
 
@@ -102,6 +111,12 @@ class Workspace:
         return [source for source in sources if numbers is None or source["number"] in numbers]
 
     # --- Work product ---
+
+    def set_diagram(self, title: str, steps: list[dict]) -> None:
+        """Add a decision diagram, or replace the one with the same title (it then moves to the end)."""
+        title = title.strip()[:120] or "Diagram"
+        self.diagrams = [diagram for diagram in self.diagrams if diagram["title"] != title]
+        self.diagrams.append({"title": title, "steps": steps})
 
     def export_document(self, language: str = translations.DEFAULT_LANGUAGE) -> str:
         """Return the work product as Markdown, with a list of the references it cites.
