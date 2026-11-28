@@ -11,7 +11,15 @@ Flow of one answer (answer_question()):
      passages. The model writes the query itself, so "and for hotels?" becomes a full query.
    - read_passages(numbers): returns the text of passages found earlier in the conversation
      (the system prompt lists only their locations), so a follow-up question needs no new search.
+   - calculate(description, expression, inputs, result_unit): computes a value
+     (calculator.py); every input taken from a regulation names its passage number, which
+     must be one found in this conversation.
    - write_document(title, content): creates or replaces the work product next to the chat.
+   - get_document_template(name): returns the sections of a typical document (permit
+     request, budget proposal ...; templates.toml), which the model then writes with
+     write_document.
+   - draw_decision_diagram(title, steps): draws a decision diagram (questions, steps,
+     results) of how a requirement is determined (diagrams.py).
 3. It writes the answer, citing the passage numbers.
 
 Every request to the chat model (an answer needs one per tool round plus the final one) is
@@ -34,14 +42,16 @@ Public: Event, answer_question(), validate_question().
 
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from typing import Literal
 
 from langchain.agents import create_agent
 from langchain_core.embeddings import Embeddings
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.tools import BaseTool, tool
+from pydantic import BaseModel, Field
 
-from scanya_ae_afa_updated0209_2_5 import config, guard, prompts, retrieval, settings
+from scanya_ae_afa_updated0209_2_5 import calculator, config, diagrams, guard, prompts, retrieval, settings, templates
 from scanya_ae_afa_updated0209_2_5.categories import Category, load_categories
 from scanya_ae_afa_updated0209_2_5.embeddings import get_embeddings
 from scanya_ae_afa_updated0209_2_5.workspace import Workspace
@@ -188,6 +198,133 @@ def _make_document_tool(workspace: Workspace) -> BaseTool:
     return write_document
 
 
+def _make_template_tool(available: list[templates.Template]) -> BaseTool:
+    """Build the tool that gives the model the sections of a typical document (templates.toml)."""
+    by_id = {template.id: template for template in available}
+
+    @tool
+    def get_document_template(name: str) -> str:
+        """Get the sections of a document template, before writing such a document.
+
+        Call it when the user asks for one of the documents listed below (an email, a
+        proposal, a report ...). Then write the document with write_document, following the
+        sections in their order, in the language of the user.
+
+        Args:
+            name: Id of the template, from the list below.
+        """
+        template = by_id.get(name.strip())
+        if template is None:
+            return prompts.TEMPLATE_UNKNOWN.format(name=name, ids=", ".join(by_id))
+        return templates.outline(template)
+
+    # The list of templates comes from templates.toml, so it is added to the description here.
+    get_document_template.description += "\n\nAvailable templates:\n" + templates.template_list(available)
+    return get_document_template
+
+
+class CalculationInput(BaseModel):
+    """A named value of a calculation (argument of calculate)."""
+
+    name: str = Field(description="Name used in the expression, e.g. 'height' or 'slope'.")
+    value: float = Field(description="The value, as a plain number (a slope of 6 % is 0.06).")
+    unit: str = Field("", description="Unit of the value, e.g. 'm', 'm²', 'persons/m²'; empty if it has none.")
+    passage: int | None = Field(
+        None,
+        description="Number [n] of the passage the value comes from. Required for every value taken "
+        "from a regulation; leave it empty only for values given by the user (question or project "
+        "input) or results of an earlier calculation.",
+    )
+
+
+def _make_calculator_tool(workspace: Workspace, category_names: dict[str, str]) -> BaseTool:
+    """Build the tool that computes a value from inputs, each tied to its source.
+
+    The arithmetic is done by calculator.evaluate(), never by the model. A passage number must
+    be one found in this conversation, so a value said to come from the documents really does.
+    """
+
+    @tool
+    def calculate(description: str, expression: str, inputs: list[CalculationInput], result_unit: str = "") -> str:
+        """Compute a value, e.g. the length of a ramp, an occupancy or an exit width.
+
+        Use it for every calculation instead of computing in your head. Search first: the
+        values from regulations must come from passages found in this conversation, with
+        their number.
+
+        Args:
+            description: What is computed, e.g. "Ramp length for a rise of 1 m".
+            expression: Formula with the input names, e.g. "height / slope". Allowed: numbers,
+                + - * / ** %, brackets, min, max, round, ceil, floor, sqrt, abs.
+            inputs: Every name used in the expression, with its value and source.
+            result_unit: Unit of the result, e.g. "m".
+        """
+        # LangChain passes the inputs as CalculationInput objects (plain dicts in some cases).
+        given = [CalculationInput.model_validate(item) if isinstance(item, dict) else item for item in inputs]
+        known = {source["number"]: source for source in workspace.sources_by_number()}
+        unknown = sorted({item.passage for item in given if item.passage is not None and item.passage not in known})
+        if unknown:
+            return prompts.CALCULATION_UNKNOWN_PASSAGES.format(numbers=", ".join(map(str, unknown)))
+        try:
+            result = calculator.evaluate(expression, {item.name: item.value for item in given})
+        except calculator.CalculationError as error:
+            return prompts.CALCULATION_FAILED.format(problem=error)
+
+        lines = [f"{description}: `{expression}` = **{calculator.format_number(result)} {result_unit}**".rstrip()]
+        for item in given:
+            value = f"{calculator.format_number(item.value)} {item.unit}".rstrip()
+            origin = _location(known[item.passage], category_names) if item.passage is not None else prompts.CALCULATION_GIVEN
+            lines.append(f"- {item.name} = {value}, {origin}")
+        return "\n".join(lines)
+
+    return calculate
+
+
+class DiagramArrow(BaseModel):
+    """An arrow of a decision diagram (argument of draw_decision_diagram)."""
+
+    to: str = Field(description="Id of the step the arrow points to.")
+    label: str = Field("", description="Text on the arrow, e.g. an answer of a question: 'yes', 'more than 50 persons'.")
+
+
+class DiagramStep(BaseModel):
+    """A step of a decision diagram (argument of draw_decision_diagram)."""
+
+    id: str = Field(description="Short unique id, e.g. 'use' or 'width'.")
+    kind: Literal["start", "question", "step", "result"] = Field(
+        description="start: what the process starts from; question: a decision; step: a task or "
+        "calculation; result: a requirement or outcome."
+    )
+    text: str = Field(description="Short text of the step, with [n] citations for rules and values.")
+    next: list[DiagramArrow] = Field(default_factory=list, description="Arrows to the following steps.")
+
+
+def _make_diagram_tool(workspace: Workspace) -> BaseTool:
+    """Build the tool that draws a decision diagram into the conversation's workspace."""
+
+    @tool
+    def draw_decision_diagram(title: str, steps: list[DiagramStep]) -> str:
+        """Draw a decision diagram (flowchart) that the user sees next to the chat.
+
+        It shows the thought process behind a requirement: the questions to decide, the
+        tasks and calculations, and the resulting requirements, with [n] citations. A diagram
+        with the title of an existing one replaces it.
+
+        Args:
+            title: Short title of the diagram.
+            steps: All steps of the diagram, the first one at the top.
+        """
+        # LangChain passes the steps as DiagramStep objects; stored as plain dicts.
+        plain = [step.model_dump() if isinstance(step, BaseModel) else step for step in steps]
+        problem = diagrams.check(plain)
+        if problem:
+            return prompts.DIAGRAM_NOT_SAVED.format(problem=problem)
+        workspace.set_diagram(title, plain)
+        return prompts.DIAGRAM_SAVED
+
+    return draw_decision_diagram
+
+
 def _system_prompt(
     workspace: Workspace,
     categories: list[Category],
@@ -208,6 +345,10 @@ def _system_prompt(
         max_searches=max_searches,
         project_input=workspace.project_input() or prompts.NO_PROJECT_INPUT,
         document=document,
+        diagrams="\n".join(
+            f"- {diagram['title']}" for diagram in workspace.diagrams
+        )
+        or prompts.NO_DIAGRAMS,
         sources=sources or prompts.NO_SOURCES,
     )
 
@@ -269,7 +410,10 @@ def answer_question(
         tools=[
             _make_search_tool(workspace, active, category_names, hybrid, top_k, max_searches, embeddings),
             _make_read_tool(workspace, category_names),
+            _make_calculator_tool(workspace, category_names),
             _make_document_tool(workspace),
+            _make_template_tool(templates.load_templates()),
+            _make_diagram_tool(workspace),
         ],
         system_prompt=_system_prompt(workspace, categories, active_category_ids, max_searches),
     )
@@ -295,7 +439,9 @@ def answer_question(
                         if call["name"] == "read_passages":
                             summary = ", ".join(f"[{number}]" for number in args.get("numbers", []))
                         else:
-                            summary = args.get("query") or args.get("title") or str(args)
+                            summary = (
+                                args.get("query") or args.get("title") or args.get("name") or args.get("description") or str(args)
+                            )
                         yield Event("tool_call", str(summary), tool=call["name"])
                 elif isinstance(message, AIMessage):
                     yield Event("answer", message.text)

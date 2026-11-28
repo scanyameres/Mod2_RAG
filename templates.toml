@@ -1,0 +1,126 @@
+# Document templates for the work product (templates.py, tool get_document_template).
+#
+# When the user asks for one of these documents, the chat model fetches its sections with the
+# tool and writes the document with write_document. Edit this list freely:
+# - id: lowercase letters, digits and "_" only; the model asks for a template by its id.
+# - name: short name of the document.
+# - names (optional): the name in other languages of the interface (ca = Catalan, de = German),
+#   shown in the help of the Tools box below the flow diagram. The model gets the English one.
+# - use_when: when the template fits; told to the model in the tool's description.
+# - sections: in order. "title" is the heading, "notes" says what goes in it (for the model,
+#   not copied into the document).
+#
+# Templates are in English; the model writes the document in the user's language.
+
+[[template]]
+id = "permit_request_email"
+name = "Email requesting a building permit"
+names = { ca = "Correu de sol·licitud de llicència d'obres", de = "E-Mail: Antrag auf Baugenehmigung" }
+use_when = "The user wants to ask the town council (Ajuntament) or another authority for a building permit, or to submit a prior notice of works."
+sections = [
+    { title = "Subject", notes = "One line: type of request, address of the site, applicant." },
+    { title = "Greeting", notes = "Formal greeting to the department in charge of building permits." },
+    { title = "Applicant and project", notes = "Who applies (owner, developer), who is the architect, address and cadastral reference of the site." },
+    { title = "Description of the works", notes = "What will be built or changed, use of the building, built area, number of storeys." },
+    { title = "Applicable regulations", notes = "The main rules the project complies with (planning rules, CTE, regional rules), with [n] citations." },
+    { title = "Documents attached", notes = "List of the attached documents (basic or execution project, forms, fee receipts)." },
+    { title = "Request", notes = "What exactly is asked for (major works permit, minor works, prior notice) and how to be contacted." },
+    { title = "Closing and signature", notes = "Formal closing, name, role and contact details." },
+]
+
+[[template]]
+id = "budget_proposal"
+name = "Budget proposal to a customer"
+names = { ca = "Pressupost per al client", de = "Kostenangebot an den Kunden" }
+use_when = "The user wants to offer architectural services or works to a customer, with prices."
+sections = [
+    { title = "Customer and project", notes = "Customer, site, short description of what the customer wants." },
+    { title = "Scope of services", notes = "Services included (e.g. basic project, execution project, site supervision), as a list." },
+    { title = "Not included", notes = "What is explicitly not part of the offer (fees, taxes, surveys, other consultants)." },
+    { title = "Budget", notes = "Table: item, unit, quantity, price, total; subtotal, VAT, total. Leave prices as placeholders if the user gave none." },
+    { title = "Schedule", notes = "Phases and their expected duration." },
+    { title = "Payment terms", notes = "When each part is paid (e.g. per phase)." },
+    { title = "Validity and acceptance", notes = "How long the offer is valid, and space for the customer's signature." },
+]
+
+[[template]]
+id = "construction_service_request"
+name = "Service request to the construction team"
+names = { ca = "Encàrrec a l'equip d'obra", de = "Auftrag an das Bauteam" }
+use_when = "The user wants the contractor or a trade on site to do, change or check a piece of work."
+sections = [
+    { title = "Request", notes = "Reference number, date, project, to whom (contractor, trade), from whom." },
+    { title = "Work requested", notes = "What has to be done, where on site (level, room, axis), with references to drawings." },
+    { title = "Technical requirements", notes = "Dimensions, materials and rules the work must meet, with [n] citations." },
+    { title = "Deadline", notes = "When the work must be finished, and anything it depends on." },
+    { title = "Safety notes", notes = "Safety measures needed for this work." },
+    { title = "Confirmation", notes = "Ask the team to confirm receipt and the planned date." },
+]
+
+[[template]]
+id = "documentation_delivery"
+name = "Delivery of technical documentation (transmittal)"
+names = { ca = "Lliurament de documentació tècnica", de = "Übergabe technischer Unterlagen" }
+use_when = "The user sends drawings, reports or other project documents to a customer, authority or consultant."
+sections = [
+    { title = "Delivery details", notes = "Date, project, sender, recipient, reason for the delivery (for approval, for information, for construction)." },
+    { title = "Documents delivered", notes = "Table: document number, title, revision, format, number of copies." },
+    { title = "Changes since the last delivery", notes = "What changed in each revised document." },
+    { title = "Pending items", notes = "Documents still to come and when." },
+    { title = "Acknowledgement of receipt", notes = "Space for the recipient to confirm receipt." },
+]
+
+[[template]]
+id = "site_meeting_minutes"
+name = "Site meeting minutes"
+names = { ca = "Acta de reunió d'obra", de = "Baubesprechungsprotokoll" }
+use_when = "The user wants to record a meeting on site or about the project: who attended, what was decided, who does what."
+sections = [
+    { title = "Meeting details", notes = "Number of the meeting, date, place, project." },
+    { title = "Attendees", notes = "Name, company and role of each person." },
+    { title = "Progress of the works", notes = "State of the works since the last meeting." },
+    { title = "Topics and decisions", notes = "One item per topic: what was discussed and what was decided." },
+    { title = "Actions", notes = "Table: action, responsible, deadline." },
+    { title = "Next meeting", notes = "Date and place." },
+]
+
+[[template]]
+id = "site_visit_report"
+name = "Site visit report"
+names = { ca = "Informe de visita d'obra", de = "Baustellenbericht" }
+use_when = "The user visited the site and wants to report what was observed and checked."
+sections = [
+    { title = "Visit details", notes = "Date, project, who visited, weather if relevant." },
+    { title = "Works observed", notes = "What was seen, by area or trade." },
+    { title = "Checks against the rules", notes = "Each item checked against the requirement that applies, with [n] citations: complies, does not comply, to be checked." },
+    { title = "Defects and instructions", notes = "Defects found and the instructions given to correct them." },
+    { title = "Photos", notes = "List of photo references and what they show." },
+    { title = "Next steps", notes = "What has to happen before the next visit." },
+]
+
+[[template]]
+id = "change_order_request"
+name = "Change order request"
+names = { ca = "Sol·licitud de modificació", de = "Änderungsantrag" }
+use_when = "The user wants to propose or document a change to the agreed project or works, with its effect on cost and time."
+sections = [
+    { title = "Change details", notes = "Number, date, project, who requests the change." },
+    { title = "Description of the change", notes = "What changes compared with the approved project, with references to drawings." },
+    { title = "Reason", notes = "Why the change is needed (customer request, site conditions, rules)." },
+    { title = "Regulatory check", notes = "Whether the change still meets the rules that apply, with [n] citations." },
+    { title = "Effect on cost and schedule", notes = "Extra or saved cost, delay or gain in time." },
+    { title = "Approval", notes = "Space for the customer's and the site director's signatures." },
+]
+
+[[template]]
+id = "compliance_report"
+name = "Compliance report"
+names = { ca = "Informe de compliment normatiu", de = "Nachweis der Vorschriftenkonformität" }
+use_when = "The user wants a summary of which rules apply to the project and whether the project meets each of them (e.g. to justify compliance with the CTE)."
+sections = [
+    { title = "Project", notes = "Site, use, size and other data that decide which rules apply." },
+    { title = "Applicable regulations", notes = "List of the regulations and sections that apply, with [n] citations." },
+    { title = "Compliance by requirement", notes = "Table: requirement, required value, project value, complies yes/no/to check, citation [n]." },
+    { title = "Open points", notes = "Requirements that could not be checked with the data available, and what is missing." },
+    { title = "Conclusion", notes = "Short summary, plus the note that the official texts are binding." },
+]

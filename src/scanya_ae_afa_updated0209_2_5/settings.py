@@ -12,12 +12,16 @@ from pathlib import Path
 # --- Folders (resolved from this file, so they work from any working directory) ---
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CATEGORIES_FILE = PROJECT_ROOT / "categories.toml"
+TEMPLATES_FILE = PROJECT_ROOT / "templates.toml"  # Document templates (templates.py).
 DATA_DIR = PROJECT_ROOT / "data"
 LIBRARY_DIR = DATA_DIR / "library"  # Knowledge-base files, one sub-folder per category.
 INDEX_DIR = DATA_DIR / "index"  # LanceDB database (built from the library, can be rebuilt).
 USERS_DIR = DATA_DIR / "users"  # History of logged-in users, one JSON file each (user_store.py).
 AUTH_CONFIG_FILE = PROJECT_ROOT / "config.yaml"  # User accounts and login cookie (auth.py).
 APP_SETTINGS_FILE = DATA_DIR / "app_settings.json"  # Settings saved by the admin (app_settings.py).
+# DejaVu Sans, for the PDF of the work product (export.py): the PDF's built-in fonts lack
+# characters like ≥ ≤ → –. Free to share (licence in that folder; copied from matplotlib).
+FONTS_DIR = PROJECT_ROOT / "assets" / "fonts"
 
 # Role (in config.yaml, "roles" of a user) that may manage the knowledge base and save the
 # app settings. Accounts created in the app never get a role.

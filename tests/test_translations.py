@@ -93,3 +93,18 @@ def test_csv_export_has_one_row_per_message():
 
 def test_json_export_is_the_whole_conversation():
     assert json.loads(export.to_json(CONVERSATION)) == CONVERSATION
+
+
+def test_pdf_of_the_work_product_has_title_text_and_references():
+    from pypdf import PdfReader
+
+    from scanya_ae_afa_updated0209_2_5.workspace import Workspace
+
+    workspace = Workspace(**CONVERSATION["workspace"])
+    workspace.document = "| Rule | Value |\n|---|---|\n| Distance ≥ 3 m | <b>0,4 H</b> [1] |"
+    pdf = export.document_pdf(workspace, "de")
+    assert pdf.startswith(b"%PDF")
+    text = PdfReader(io.BytesIO(pdf)).pages[0].extract_text()
+    assert "Checklist" in text and "≥ 3 m" in text and "<b>0,4 H</b>" in text  # Tags are printed, not applied.
+    assert "Quellen" in text or "Referenzen" in text
+

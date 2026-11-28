@@ -7,15 +7,15 @@
   Export (download the conversation, export.py) and New conversation, the question field,
   then the settings a user changes from chat to chat (model, passages per search, searches per
   answer) and a cost line (this chat, spent / max of the spending limit, details).
-- Right, the result: the work product the assistant writes, all references of the
-  conversation or the search steps of each answer (what was searched, which passages the
+- Right, the result: the work product the assistant writes, its decision diagrams, all
+  references of the conversation or the search steps of each answer (what was searched, which passages the
   model was given and how well they matched), in a box as high as the chat box; below it the
   buttons to switch between these three (a green dot = new content) and a flow diagram of
   the answer steps (flow_diagram.py; the running step pulses).
 
 Colours (set in app.py, key in flow_diagram.COLOURS): what belongs to a step of the flow
 diagram has that step's colour: green = knowledge base (Documents to search, References),
-blue = model (the settings below the question field, Search steps), orange = work product.
+blue = model (the settings below the question field, Search steps), orange = tools and their output (work product, diagrams).
 
 All texts are looked up with language.t() in the language the user picked (translations.py).
 
@@ -60,12 +60,14 @@ from collections import Counter
 from dataclasses import asdict
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from scanya_ae_afa_updated0209_2_5 import (
     agent,
     app_settings,
     auth,
     chunking,
+    diagrams,
     export,
     flow_diagram,
     language,
@@ -94,9 +96,13 @@ AVATARS = {"user": ":material/architecture:", "assistant": ":material/balance:"}
 # The views of the output box: id -> (icon, key of its name in translations.TEXTS).
 OUTPUT_VIEWS = {
     "document": (":material/description:", "work_product"),
+    "diagrams": (":material/schema:", "diagrams"),
     "references": (":material/menu_book:", "references"),
     "steps": (":material/account_tree:", "search_steps"),
 }
+
+# Height of a decision diagram in the Diagrams view in pixels (a taller one scrolls).
+DIAGRAM_HEIGHT = 380
 
 # A saved conversation is listed in the history under its first question, cut to this length.
 TITLE_LENGTH = 80
@@ -462,7 +468,7 @@ def _costs_row(username: str | None, limit: float) -> None:
 def _show_reference(source: dict, category_names: dict[str, str], place: str) -> None:
     """Show one passage: its location (document, section, page) in the title, the exact text inside.
 
-    `place`: where it is drawn ("m3" = below message 3, "doc", "refs"); with the category and
+    `place`: where it is drawn ("m3" = below message 3, "doc", "dia", "refs"); with the category and
     the number it makes the key of the passage's box, which app.py colours by the category.
     """
     section = f" · {source['section']}" if source["section"] else ""
@@ -503,8 +509,14 @@ def _show_step(step: dict) -> None:
     """Show one agent step (a tool call or its result) as a line inside the status box."""
     if step["kind"] == "tool_call" and step["tool"] == "write_document":
         st.markdown(f":material/edit_document: **{t('step_write')}:** {step['text']}")
+    elif step["kind"] == "tool_call" and step["tool"] == "draw_decision_diagram":
+        st.markdown(f":material/schema: **{t('step_diagram')}:** {step['text']}")
     elif step["kind"] == "tool_call" and step["tool"] == "read_passages":
         st.markdown(f":material/menu_book: **{t('step_reread')}:** {step['text']}")
+    elif step["kind"] == "tool_call" and step["tool"] == "get_document_template":
+        st.markdown(f":material/description: **{t('step_template')}:** {step['text']}")
+    elif step["kind"] == "tool_call" and step["tool"] == "calculate":
+        st.markdown(f":material/calculate: **{t('step_calculate')}:** {step['text']}")
     elif step["kind"] == "tool_call":
         st.markdown(f":material/search: **{t('step_search')}:** {step['text']}")
     elif step["tool"] == "search_documentation" and step["sources"]:
@@ -513,6 +525,9 @@ def _show_step(step: dict) -> None:
     elif step["tool"] == "search_documentation":
         # Nothing found, or the search limit was reached: the tool's own message says which.
         st.markdown(f":material/article: {step['text']}")
+    elif step["tool"] == "calculate":
+        # The result, the formula and the source of every input (or why it was not calculated).
+        st.markdown(step["text"])
 
 
 def _show_assistant_message(message: dict, category_names: dict[str, str], place: str) -> None:
@@ -847,6 +862,12 @@ def _show_search_steps(question: str, message: dict, workspace: Workspace, categ
             path.append(f":primary-badge[:material/search: {t('search_n', number=searches)}]")
         elif step["kind"] == "tool_call" and step["tool"] == "read_passages":
             path.append(f":primary-badge[:material/menu_book: {t('reread')}]")
+        elif step["kind"] == "tool_call" and step["tool"] == "draw_decision_diagram":
+            path.append(f":orange-badge[:material/schema: {t('diagram')}]")
+        elif step["kind"] == "tool_call" and step["tool"] == "get_document_template":
+            path.append(f":orange-badge[:material/description: {t('template')}]")
+        elif step["kind"] == "tool_call" and step["tool"] == "calculate":
+            path.append(f":orange-badge[:material/calculate: {t('calculation')}]")
         elif step["kind"] == "tool_call":
             path.append(f":orange-badge[:material/edit_document: {t('write')}]")
     path.append(f":gray-badge[:material/chat: {t('answer')}]")
@@ -861,6 +882,14 @@ def _show_search_steps(question: str, message: dict, workspace: Workspace, categ
             queries.append(step["text"])  # Its result follows in a later step.
         elif step["kind"] == "tool_call" and step["tool"] == "read_passages":
             st.markdown(f":material/menu_book: **{t('step_reread')}** · {step['text']} ({t('reread_note')})")
+        elif step["kind"] == "tool_call" and step["tool"] == "draw_decision_diagram":
+            st.markdown(f":material/schema: **{t('step_diagram')}** · {step['text']}")
+        elif step["kind"] == "tool_call" and step["tool"] == "get_document_template":
+            st.markdown(f":material/description: **{t('step_template')}** · {step['text']}")
+        elif step["kind"] == "tool_call" and step["tool"] == "calculate":
+            pass  # Its result follows in the next step and says everything.
+        elif step["tool"] == "calculate":
+            st.markdown(f":material/calculate: {step['text']}")
         elif step["kind"] == "tool_call":
             st.markdown(f":material/edit_document: **{t('step_write')}** · {step['text']}")
         elif step["tool"] == "search_documentation":
@@ -909,17 +938,30 @@ def _work_product_view(workspace: Workspace, category_names: dict[str, str]) -> 
     if not workspace.document:
         st.caption(t("document_empty"))
         return
-    title, download = st.columns([5, 3], vertical_alignment="center")
-    title.markdown(f"#### {workspace.document_title}")
     file_name = re.sub(r"[^\w\- ]", "", workspace.document_title).strip().replace(" ", "_") or "work_product"
-    download.download_button(
-        t("download"),
-        data=workspace.export_document(language.current()),
+    code = language.current()
+    # The downloads in one row above the title, so a long title has the whole width.
+    row = st.container(horizontal=True, gap="xxsmall", horizontal_alignment="right")
+    row.download_button(
+        "Markdown",
+        data=workspace.export_document(code),
         file_name=f"{file_name}.md",
         mime="text/markdown",
         icon=":material/download:",
+        help=t("download_markdown_help"),
         disabled=_answering(),
     )
+    row.download_button(
+        "PDF",
+        # A function: the PDF is only made when the button is clicked.
+        data=lambda: export.document_pdf(workspace, code),
+        file_name=f"{file_name}.pdf",
+        mime="application/pdf",
+        icon=":material/picture_as_pdf:",
+        help=t("download_pdf_help"),
+        disabled=_answering(),
+    )
+    st.markdown(f"#### {workspace.document_title}")
     # Display only: make the document's headings smaller than the title above ("##" -> "#####").
     st.markdown(re.sub(r"^(#{1,3}) ", r"###\1 ", workspace.document, flags=re.MULTILINE))
     cited = workspace.sources_by_number(citation_numbers(workspace.document))
@@ -927,6 +969,49 @@ def _work_product_view(workspace: Workspace, category_names: dict[str, str]) -> 
         st.caption(t("references"))
         for source in cited:
             _show_reference(source, category_names, "doc")
+
+
+def _diagrams_view(workspace: Workspace, category_names: dict[str, str]) -> None:
+    """Content of the Diagrams view: one decision diagram (a list to pick another), its download
+    and references."""
+    if not workspace.diagrams:
+        st.caption(t("diagrams_empty"))
+        return
+    state = st.session_state
+    chosen = len(workspace.diagrams) - 1  # The newest.
+    if len(workspace.diagrams) > 1:
+        chosen = st.selectbox(
+            t("diagram"),
+            range(len(workspace.diagrams)),
+            index=chosen,
+            format_func=lambda index: workspace.diagrams[index]["title"],
+            # A new diagram gives a new key, so the newest is shown.
+            key=f"diagram_{state['conversation']}_{len(workspace.diagrams)}",
+            disabled=_answering(),
+        )
+    diagram = workspace.diagrams[chosen]
+    file_name = re.sub(r"[^\w\- ]", "", diagram["title"]).strip().replace(" ", "_") or "diagram"
+    row = st.container(horizontal=True, horizontal_alignment="right")
+    mermaid_text = diagrams.to_mermaid(diagram["steps"])
+    row.download_button(
+        "Mermaid",
+        data=mermaid_text,
+        file_name=f"{file_name}.mmd",
+        mime="text/plain",
+        icon=":material/download:",
+        help=t("download_mermaid_help"),
+        disabled=_answering(),
+    )
+    st.markdown(f"#### {diagram['title']}")
+    # In an iframe, because st.markdown and st.html do not run the Mermaid script.
+    components.html(diagrams.html_page(mermaid_text), height=DIAGRAM_HEIGHT, scrolling=True)
+    st.caption(t("diagram_legend"))
+    texts = " ".join(step["text"] for step in diagram["steps"])
+    cited = workspace.sources_by_number(citation_numbers(texts))
+    if cited:
+        st.caption(t("references"))
+        for source in cited:
+            _show_reference(source, category_names, "dia")
 
 
 def _references_view(workspace: Workspace, category_names: dict[str, str]) -> None:
@@ -941,6 +1026,7 @@ def _output_versions(workspace: Workspace) -> dict:
     """Something per output view that changes when its content changes (to see what is new)."""
     return {
         "document": workspace.document,
+        "diagrams": str(workspace.diagrams),
         "references": len(workspace.sources),
         "steps": sum(message["role"] == "assistant" for message in st.session_state["messages"]),
     }
@@ -967,6 +1053,8 @@ def _output_section(workspace: Workspace, category_names: dict[str, str]) -> Non
     with st.container(height=BOX_HEIGHT, key=f"{view}_box"):
         if view == "document":
             _work_product_view(workspace, category_names)
+        elif view == "diagrams":
+            _diagrams_view(workspace, category_names)
         elif view == "references":
             _references_view(workspace, category_names)
         else:

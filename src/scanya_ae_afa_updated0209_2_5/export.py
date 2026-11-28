@@ -1,4 +1,4 @@
-"""Export of a conversation as Markdown, CSV or JSON (no Streamlit code).
+"""Export of a conversation as Markdown, CSV or JSON, and of the work product as PDF (no Streamlit code).
 
 All three take a conversation as page_chat.py builds it for the history (user_store.py):
 a dict with "id", "title", "messages", "workspace", "settings" and "usage".
@@ -9,8 +9,10 @@ a dict with "id", "title", "messages", "workspace", "settings" and "usage".
   names stay English, as in any data file. Written with a BOM, so Excel reads the accents.
 - JSON: the complete conversation, also the search steps, settings and costs; the same
   format as the saved history.
+- PDF (only the work product, document_pdf()): its Markdown (Workspace.export_document(), with
+  the list of references) is turned into HTML (markdown library), which fpdf2 lays out.
 
-Public: to_markdown(), to_csv(), to_json().
+Public: to_markdown(), to_csv(), to_json(), document_pdf().
 """
 
 import csv
@@ -18,7 +20,11 @@ import io
 import json
 from datetime import date
 
-from scanya_ae_afa_updated0209_2_5 import translations
+import markdown
+from fpdf import FPDF
+from fpdf.fonts import FontFace
+
+from scanya_ae_afa_updated0209_2_5 import settings, translations
 from scanya_ae_afa_updated0209_2_5.workspace import Workspace, citation_numbers, reference_list
 
 
@@ -68,3 +74,29 @@ def to_csv(conversation: dict) -> bytes:
 def to_json(conversation: dict) -> str:
     """The complete conversation as JSON (the format of the saved history)."""
     return json.dumps(conversation, ensure_ascii=False, indent=1)
+
+
+# Colour of the PDF's headings and list markers: the green of the knowledge base in the app
+# (flow_diagram.COLOURS["knowledge"]).
+PDF_COLOUR = (47, 111, 98)
+
+
+def document_pdf(workspace: Workspace, language: str = translations.DEFAULT_LANGUAGE) -> bytes:
+    """The work product as a PDF: title, the document, the references it cites (A4, DejaVu Sans).
+
+    `language`: language of the labels added to the document ("References", "page").
+    """
+    text = workspace.export_document(language)
+    # The model's text may contain HTML tags; escaped, they are printed as they are written.
+    html = markdown.markdown(text.replace("<", "&lt;"), extensions=["tables", "sane_lists"])
+
+    pdf = FPDF(format="A4")
+    pdf.set_title(workspace.document_title)
+    for style, file_name in (("", "DejaVuSans.ttf"), ("B", "DejaVuSans-Bold.ttf"), ("I", "DejaVuSans-Oblique.ttf")):
+        pdf.add_font("DejaVu", style, settings.FONTS_DIR / file_name)
+    pdf.add_font("DejaVu", "BI", settings.FONTS_DIR / "DejaVuSans-Bold.ttf")  # Bold italic: bold is enough.
+    pdf.add_page()
+    pdf.set_font("DejaVu", size=10)
+    headings = {f"h{level}": FontFace(color=PDF_COLOUR, size_pt=size) for level, size in ((1, 18), (2, 14), (3, 12))}
+    pdf.write_html(html, font_family="DejaVu", li_prefix_color=PDF_COLOUR, tag_styles=headings)
+    return bytes(pdf.output())

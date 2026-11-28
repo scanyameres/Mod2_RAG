@@ -214,6 +214,9 @@ TEXTS = {
     # --- Assistant page: chat ---
     "steps": ("Steps", "Passos", "Schritte"),
     "step_write": ("Write work product", "Escriure el document de treball", "Arbeitsergebnis schreiben"),
+    "step_diagram": ("Draw diagram", "Dibuixar diagrama", "Diagramm zeichnen"),
+    "step_template": ("Use template", "Fer servir plantilla", "Vorlage verwenden"),
+    "step_calculate": ("Calculate", "Calcular", "Berechnen"),
     "step_reread": ("Re-read passages", "Rellegir fragments", "Passagen erneut lesen"),
     "step_search": ("Search", "Cerca", "Suche"),
     "step_found": ("Found", "Trobat", "Gefunden"),
@@ -343,6 +346,31 @@ TEXTS = {
     # --- Assistant page: output ---
     "output": ("Output", "Resultat", "Ergebnis"),
     "work_product": ("Work product", "Document de treball", "Arbeitsergebnis"),
+    "diagrams": ("Diagrams", "Diagrames", "Diagramme"),
+    "diagram": ("Diagram", "Diagrama", "Diagramm"),
+    "template": ("Template", "Plantilla", "Vorlage"),
+    "calculation": ("Calculation", "Càlcul", "Berechnung"),
+    "diagrams_empty": (
+        "No diagrams yet. Ask in the chat how a requirement is determined, for example: "
+        "\"Draw a decision diagram for sizing the escape routes of my project.\"",
+        "Encara no hi ha diagrames. Pregunta al xat com es determina un requisit, per exemple: "
+        "\"Dibuixa un diagrama de decisió per dimensionar les vies d'evacuació del meu projecte.\"",
+        "Noch keine Diagramme. Fragen Sie im Chat, wie eine Anforderung bestimmt wird, zum Beispiel: "
+        "\"Zeichne ein Entscheidungsdiagramm für die Bemessung der Fluchtwege meines Projekts.\"",
+    ),
+    "diagram_legend": (
+        "⬭ start · ◇ question · ▭ step or calculation · ▢ result (requirement). Needs internet: the "
+        "diagram is drawn by the Mermaid library in your browser.",
+        "⬭ inici · ◇ pregunta · ▭ pas o càlcul · ▢ resultat (requisit). Cal internet: el diagrama el "
+        "dibuixa la biblioteca Mermaid al navegador.",
+        "⬭ Start · ◇ Frage · ▭ Schritt oder Berechnung · ▢ Ergebnis (Anforderung). Braucht Internet: "
+        "Das Diagramm zeichnet die Mermaid-Bibliothek im Browser.",
+    ),
+    "download_mermaid_help": (
+        "Download the diagram as Mermaid text (opens in mermaid.live, draw.io, Notion, GitHub ...).",
+        "Baixa el diagrama com a text Mermaid (s'obre a mermaid.live, draw.io, Notion, GitHub ...).",
+        "Das Diagramm als Mermaid-Text herunterladen (öffnet in mermaid.live, draw.io, Notion, GitHub ...).",
+    ),
     "references": ("References", "Referències", "Quellen"),
     "search_steps": ("Search steps", "Passos de cerca", "Suchschritte"),
     "cited": ("cited", "citat", "zitiert"),
@@ -388,7 +416,16 @@ TEXTS = {
         "Noch nichts da. Bitten Sie im Chat um ein Dokument, zum Beispiel eine Checkliste oder eine "
         "Liste der Vorschriften für Ihr Projekt. Es erscheint hier, und Sie können Änderungen verlangen.",
     ),
-    "download": ("Download", "Baixa", "Herunterladen"),
+    "download_markdown_help": (
+        "Download the document as Markdown, with its references (to edit it or paste it elsewhere).",
+        "Baixa el document en Markdown, amb les referències (per editar-lo o enganxar-lo en un altre lloc).",
+        "Das Dokument als Markdown mit seinen Quellen herunterladen (zum Bearbeiten oder Einfügen).",
+    ),
+    "download_pdf_help": (
+        "Download the document as PDF, with its references (to print or send it).",
+        "Baixa el document en PDF, amb les referències (per imprimir-lo o enviar-lo).",
+        "Das Dokument als PDF mit seinen Quellen herunterladen (zum Drucken oder Versenden).",
+    ),
     "references_empty": (
         "Every passage the assistant finds in this conversation is listed here, with its document and page.",
         "Aquí es llisten tots els fragments que l'assistent troba en aquesta conversa, amb el document i la pàgina.",
@@ -403,7 +440,7 @@ TEXTS = {
     "stage_guard": ("Checking the question…", "Revisant la pregunta…", "Frage wird geprüft…"),
     "stage_model": ("Thinking…", "Pensant…", "Denkt nach…"),
     "stage_search": ("Reading the knowledge base…", "Llegint la base de coneixement…", "Wissensbasis wird gelesen…"),
-    "stage_write": ("Writing the work product…", "Escrivint el document de treball…", "Arbeitsergebnis wird geschrieben…"),
+    "stage_tools": ("Using a tool…", "Fent servir una eina…", "Werkzeug wird verwendet…"),
     "stage_answer": ("Answering…", "Responent…", "Antwortet…"),
     "node_you": ("You", "Tu", "Sie"),
     "node_you_sub": ("question", "pregunta", "Frage"),
@@ -413,8 +450,44 @@ TEXTS = {
     "node_model_sub": ("LLM", "LLM", "LLM"),
     "node_search": ("Knowledge base", "Base de coneixement", "Wissensbasis"),
     "node_search_sub": ("RAG search", "cerca RAG", "RAG-Suche"),
-    "node_write": ("Work product", "Document", "Arbeitsergebnis"),
-    "node_write_sub": ("tool", "eina", "Werkzeug"),
+    "node_tools": ("Tools", "Eines", "Werkzeuge"),
+    "node_tools_sub": ("calculator · documents", "calculadora · documents", "Rechner · Dokumente"),
+    # Help ("?") of the two tool boxes of the flow diagram.
+    "help_search": (
+        "Searches the document types switched on in the sidebar, by meaning and by exact words (e.g. an "
+        "article number), and re-reads passages found earlier. Output: numbered passages [n] with document, "
+        "section and page, cited in the answer and listed in the References view.",
+        "Cerca en els tipus de document activats a la barra lateral, pel significat i per paraules exactes "
+        "(p. ex. un número d'article), i rellegeix fragments trobats abans. Resultat: fragments numerats [n] "
+        "amb document, secció i pàgina, citats a la resposta i llistats a la vista Referències.",
+        "Durchsucht die in der Seitenleiste eingeschalteten Dokumenttypen nach Bedeutung und nach genauen "
+        "Wörtern (z. B. einer Artikelnummer) und liest früher gefundene Passagen erneut. Ergebnis: nummerierte "
+        "Passagen [n] mit Dokument, Abschnitt und Seite, in der Antwort zitiert und in der Ansicht Quellen aufgeführt.",
+    ),
+    "tool_calculator": ("Calculator", "Calculadora", "Rechner"),
+    "tool_calculator_help": (
+        "Computes values such as the length of a ramp or the occupancy of a floor, with numbers from the "
+        "documents or from your question. Shows the formula and where each number comes from.",
+        "Calcula valors com la longitud d'una rampa o l'ocupació d'una planta, amb xifres dels documents o "
+        "de la teva pregunta. Mostra la fórmula i d'on surt cada xifra.",
+        "Berechnet Werte wie die Länge einer Rampe oder die Belegung eines Geschosses, mit Zahlen aus den "
+        "Dokumenten oder aus Ihrer Frage. Zeigt die Formel und woher jede Zahl stammt.",
+    ),
+    "tool_documents": ("Documents", "Documents", "Dokumente"),
+    "tool_documents_help": (
+        "Writes the work product (checklist, list of applicable rules, report) and decision diagrams, shown "
+        "in the Output views and ready to download.",
+        "Escriu el document de treball (llista de comprovació, normes aplicables, informe) i diagrames de "
+        "decisió, que es mostren a les vistes de resultats i es poden descarregar.",
+        "Schreibt das Arbeitsergebnis (Checkliste, geltende Vorschriften, Bericht) und Entscheidungsdiagramme; "
+        "sie erscheinen in den Ausgabeansichten und können heruntergeladen werden.",
+    ),
+    "tool_templates": ("Templates", "Plantilles", "Vorlagen"),
+    "tool_templates_help": (
+        "Ask for one of these documents, e.g. “Write a budget proposal for this project”:",
+        "Demana un d'aquests documents, p. ex. «Escriu un pressupost per a aquest projecte»:",
+        "Fordern Sie eines dieser Dokumente an, z. B. „Schreibe ein Kostenangebot für dieses Projekt“:",
+    ),
     "node_answer": ("Answer", "Resposta", "Antwort"),
     "node_answer_sub": ("chat", "xat", "Chat"),
     # --- Knowledge base page (page_library.py) ---
