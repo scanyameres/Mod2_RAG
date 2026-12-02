@@ -40,7 +40,8 @@ def _show_conversation(conversation: dict, assistant_page) -> None:
 
 
 def render(assistant_page) -> None:
-    """Draw the history page. `assistant_page` is the st.Page that "Open" switches to."""
+    """Draw the history page. `assistant_page` is the st.Page that "Open" and the back link switch to."""
+    st.page_link(assistant_page, label=t("back_to_assistant"), icon=":material/arrow_back:")
     st.title(t("nav_history"))
     username = auth.current_user()
     if not username:

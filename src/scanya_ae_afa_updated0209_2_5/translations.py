@@ -30,6 +30,12 @@ TEXTS = {
     "nav_assistant": ("Assistant", "Assistent", "Assistent"),
     "nav_library": ("Knowledge base", "Base de coneixement", "Wissensbasis"),
     "nav_history": ("My history", "El meu historial", "Mein Verlauf"),
+    "nav_history_help": (
+        "Your saved conversations and work products",
+        "Les teves converses i documents desats",
+        "Ihre gespeicherten Unterhaltungen und Arbeitsergebnisse",
+    ),
+    "back_to_assistant": ("Back to the assistant", "Torna a l'assistent", "Zurück zum Assistenten"),
     "language": ("Language", "Idioma", "Sprache"),
     # --- Login (auth.py) ---
     "signed_in_as": ("Signed in as **{user}**", "Sessió iniciada com a **{user}**", "Angemeldet als **{user}**"),
@@ -109,8 +115,39 @@ TEXTS = {
         "Les dades del projecte tenen més de {limit} caràcters. L'assistent només en veu el principi.",
         "Die Projektangaben sind länger als {limit} Zeichen. Der Assistent sieht nur den Anfang.",
     ),
+    # --- Assistant page: Show page dialog of a reference ---
+    "show_page": ("Show page {page}", "Mostra la pàgina {page}", "Seite {page} anzeigen"),
+    "show_page_help": (
+        "Show the page of the document this passage comes from",
+        "Mostra la pàgina del document d'on ve aquest fragment",
+        "Die Seite des Dokuments zeigen, aus der dieser Abschnitt stammt",
+    ),
+    "quoted_passage": ("The passage on this page", "El fragment d'aquesta pàgina", "Der Abschnitt auf dieser Seite"),
+    "view_whole_document": ("View whole document", "Mostra tot el document", "Ganzes Dokument anzeigen"),
+    "whole_document_note": (
+        "The whole document starts at page 1; the passage is on page {page}.",
+        "El document complet comença a la pàgina 1; el fragment és a la pàgina {page}.",
+        "Das ganze Dokument beginnt auf Seite 1; der Abschnitt steht auf Seite {page}.",
+    ),
+    "download_whole_document": ("Download the whole document", "Baixa tot el document", "Ganzes Dokument herunterladen"),
+    "page_unavailable": (
+        "This page cannot be shown: the document's file is missing or has changed since the answer.",
+        "No es pot mostrar aquesta pàgina: falta el fitxer del document o ha canviat des de la resposta.",
+        "Diese Seite kann nicht angezeigt werden: Die Datei des Dokuments fehlt oder hat sich seit der Antwort geändert.",
+    ),
     # --- Assistant page: documents to search ---
     "documents_to_search": ("Documents to search", "Documents on cercar", "Zu durchsuchende Dokumente"),
+    "library_stats": (
+        "{documents} documents · {pages} pages · {chunks} chunks · {words} words",
+        "{documents} documents · {pages} pàgines · {chunks} fragments · {words} paraules",
+        "{documents} Dokumente · {pages} Seiten · {chunks} Abschnitte · {words} Wörter",
+    ),
+    "view_library": ("View Knowledge Base", "Veure la base de coneixement", "Wissensbasis ansehen"),
+    "open_library_help": (
+        "Browse and read the documents of the knowledge base",
+        "Consulta i llegeix els documents de la base de coneixement",
+        "Die Dokumente der Wissensbasis durchsehen und lesen",
+    ),
     "search_method": ("Search method", "Mètode de cerca", "Suchmethode"),
     "hybrid_search": ("Hybrid search", "Cerca híbrida", "Hybride Suche"),
     "hybrid_help": (
@@ -297,12 +334,12 @@ TEXTS = {
         "Alle Dokumenttypen sind ausgeschaltet, daher kann nichts durchsucht werden.",
     ),
     "welcome": (
-        "**Welcome!** I find the building rules that apply to your project in: {categories}. "
-        "Every rule comes with its reference.",
-        "**Benvingut/da!** Busco les normes d'edificació que s'apliquen al teu projecte a: {categories}. "
-        "Cada norma té la seva referència.",
-        "**Willkommen!** Ich finde die Bauvorschriften, die für Ihr Projekt gelten, in: {categories}. "
-        "Jede Vorschrift mit ihrer Quelle.",
+        "**Welcome!** I find the building regulations that apply to the project in your *Project input*. "
+        "Every answer comes with its references in the documents.",
+        "**Benvingut/da!** Busco les normes d'edificació que s'apliquen al projecte de les teves *Dades del projecte*. "
+        "Cada resposta inclou les seves referències als documents.",
+        "**Willkommen!** Ich finde die Bauvorschriften, die für das Projekt in Ihren *Projektangaben* gelten. "
+        "Jede Antwort enthält ihre Belege in den Dokumenten.",
     ),
     "ask_intro": (
         "Click an example to ask it, or type your own question below:",
@@ -310,19 +347,19 @@ TEXTS = {
         "Klicken Sie auf ein Beispiel, um es zu fragen, oder schreiben Sie unten Ihre eigene Frage:",
     ),
     "example_1": (
-        "Which rules apply to the project described in my files?",
-        "Quines normes s'apliquen al projecte descrit als meus fitxers?",
-        "Welche Vorschriften gelten für das in meinen Dateien beschriebene Projekt?",
+        "Which ventilation rules apply to the project described in my input files?",
+        "Quines normes de ventilació s'apliquen al projecte descrit als meus fitxers?",
+        "Welche Lüftungsvorschriften gelten für das in meinen Dateien beschriebene Projekt?",
     ),
     "example_2": (
-        "Write a checklist of the fire-safety requirements for this project.",
-        "Escriu una llista de comprovació dels requisits de seguretat en cas d'incendi d'aquest projecte.",
-        "Schreiben Sie eine Checkliste der Brandschutzanforderungen für dieses Projekt.",
+        "Prepare a checklist of the facade requirements for a hotel in the historic city centre.",
+        "Prepara una llista de comprovació dels requisits de façana per a un hotel al centre històric.",
+        "Erstellen Sie eine Checkliste der Fassadenanforderungen für ein Hotel in der historischen Altstadt.",
     ),
     "example_3": (
-        "Where does the minimum distance to the plot boundary come from?",
-        "D'on surt la distància mínima al límit de la parcel·la?",
-        "Woher stammt der Mindestabstand zur Grundstücksgrenze?",
+        "Write a letter to the city council applying for a building permit.",
+        "Escriu una carta a l'ajuntament per sol·licitar la llicència d'obres.",
+        "Schreiben Sie einen Brief an die Stadtverwaltung mit dem Antrag auf eine Baugenehmigung.",
     ),
     "chat_placeholder": (
         "Ask about the rules for your project",
@@ -545,10 +582,26 @@ TEXTS = {
         "{count} Datei(en) zu „{category}“ hinzugefügt. {cost}",
     ),
     "documents_count": ("Documents ({count})", "Documents ({count})", "Dokumente ({count})"),
+    "stat_documents": ("Documents", "Documents", "Dokumente"),
+    "stat_pages": ("Pages", "Pàgines", "Seiten"),
+    "stat_chunks": ("Chunks", "Fragments", "Abschnitte"),
+    "stat_words": ("Words", "Paraules", "Wörter"),
+    "stat_chunks_help": (
+        "The passages the documents are split into; a search finds the best-matching chunks.",
+        "Els fragments en què es divideixen els documents; una cerca troba els que hi encaixen millor.",
+        "Die Textstücke, in die die Dokumente aufgeteilt sind; eine Suche findet die passendsten.",
+    ),
     "document_details": (
-        "{chunks} chunks · {sections} sections · added {date}",
-        "{chunks} fragments · {sections} seccions · afegit el {date}",
-        "{chunks} Abschnitte · {sections} Gliederungspunkte · hinzugefügt am {date}",
+        "{pages} pages · {words} words · {chunks} chunks · {sections} sections · added {date}",
+        "{pages} pàgines · {words} paraules · {chunks} fragments · {sections} seccions · afegit el {date}",
+        "{pages} Seiten · {words} Wörter · {chunks} Abschnitte · {sections} Gliederungspunkte · hinzugefügt am {date}",
+    ),
+    "view_document": ("View this document", "Mostra aquest document", "Dieses Dokument anzeigen"),
+    "download_document": ("Download", "Baixa", "Herunterladen"),
+    "file_missing": (
+        "The file of this document is missing in data/library/.",
+        "Falta el fitxer d'aquest document a data/library/.",
+        "Die Datei dieses Dokuments fehlt in data/library/.",
     ),
     "remove_document": (
         "Remove this document from the knowledge base",

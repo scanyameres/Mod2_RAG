@@ -108,28 +108,67 @@ def delete_document(doc_id: str) -> None:
         table.delete(f"doc_id = '{doc_id}'")
 
 
-def list_documents() -> list[dict]:
-    """Return one dict per indexed document: doc_id, category, source, added_at, chunks, sections.
+def _overlap(previous: str, text: str) -> int:
+    """Length of the text that `text` repeats from the end of the chunk before it.
 
-    "sections" is the number of different sections recognised in the document (0 = no
-    headings were found, so its references can only name the page).
+    The splitter lets neighbouring chunks overlap by up to CHUNK_OVERLAP characters (chunking.py).
     """
-    table = _open_table()
-    if table is None:
-        return []
+    for length in range(min(len(previous), len(text), settings.CHUNK_OVERLAP), 0, -1):
+        if previous.endswith(text[:length]):
+            return length
+    return 0
+
+
+def _summarise(rows: list[dict]) -> list[dict]:
+    """Group chunk rows (with "text") into one dict per document; see list_documents()."""
+    # In document order: the chunk number is the part of the id after ":".
+    rows.sort(key=lambda row: (row["doc_id"], int(row["id"].rsplit(":", 1)[1])))
     documents: dict[str, dict] = {}
-    for row in table.search().select(_METADATA_FIELDS).limit(table.count_rows()).to_list():
+    previous = None
+    for row in rows:
         document = documents.setdefault(
             row["doc_id"],
             {"doc_id": row["doc_id"], "category": row["category"], "source": row["source"],
-             "added_at": row["added_at"], "chunks": 0, "sections": set()},
+             "added_at": row["added_at"], "chunks": 0, "sections": set(), "pages": 0, "words": 0},
         )
         document["chunks"] += 1
         if row["section"]:
             document["sections"].add(row["section"])
+        document["pages"] = max(document["pages"], row["page"] or 0)
+        # Count the words once: leave out what a chunk repeats from the previous one on its page.
+        text = row["text"]
+        if previous and previous["doc_id"] == row["doc_id"] and previous["page"] == row["page"]:
+            text = text[_overlap(previous["text"], text):]
+        document["words"] += len(text.split())
+        previous = row
     for document in documents.values():
         document["sections"] = len(document["sections"])
     return sorted(documents.values(), key=lambda document: (document["category"], document["source"].lower()))
+
+
+# list_documents() reads the text of every chunk, and the Assistant page asks for it on every
+# redraw: the result is kept until the index changes (key: index folder and table version).
+_documents_cache: dict[tuple, list[dict]] = {}
+
+
+def list_documents() -> list[dict]:
+    """Return one dict per indexed document.
+
+    Keys: doc_id, category, source, added_at, chunks, sections, pages, words.
+    - "sections": the number of different sections recognised in the document (0 = no
+      headings were found, so its references can only name the page);
+    - "pages": the last page with text (0 for text files);
+    - "words": the words of the document's text (the overlap of neighbouring chunks counted once).
+    """
+    table = _open_table()
+    if table is None:
+        return []
+    key = (str(settings.INDEX_DIR), table.version, table.count_rows())
+    if key not in _documents_cache:
+        rows = table.search().select([*_METADATA_FIELDS, "text"]).limit(table.count_rows()).to_list()
+        _documents_cache.clear()  # Only the latest version is worth keeping.
+        _documents_cache[key] = _summarise(rows)
+    return [dict(document) for document in _documents_cache[key]]  # Copies: callers may change them.
 
 
 def vector_search(vector: list[float], categories: list[str], limit: int) -> list[dict]:
@@ -166,6 +205,7 @@ def keyword_search(text: str, categories: list[str], limit: int) -> list[dict]:
 def reset() -> None:
     """Delete the whole index (the uploaded files in data/library/ are not touched)."""
     _connect().drop_table(TABLE_NAME, ignore_missing=True)
+    _documents_cache.clear()  # A new table starts again at version 1.
 
 
 def compact() -> None:

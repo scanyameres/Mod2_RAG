@@ -118,8 +118,9 @@ _CSS = """
 .flow-tip ul { margin: 0; padding-left: 1rem; columns: 2; column-gap: 1.4rem; }
 .flow-tip li { break-inside: avoid; }
 .flow-help:hover .flow-tip, .flow-help:focus .flow-tip { display: block; }
-/* In a narrow window only the titles are shown, so the boxes stay on one line. */
-@media (max-width: 1250px) { .flow-node small { display: none; } }
+/* In a narrow output column only the titles are shown, so the boxes stay on one line (the
+   column is a CSS container, set in app.py, so this follows its width, not the window's). */
+@container (max-width: 520px) { .flow-node small { display: none; } }
 @keyframes flow-pulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(var(--rgb), 0.55); }
   50% { box-shadow: 0 0 0 0.35rem rgba(var(--rgb), 0); }

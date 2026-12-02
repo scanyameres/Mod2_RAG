@@ -2,9 +2,9 @@
 
 - Sidebar, what belongs to the project (below the language flags and the login box of
   app.py): the project input (the user's own files and notes) and the documents to search
-  (document types, hybrid search on/off).
+  (the size of the knowledge base, a button to browse it, document types, hybrid search on/off).
 - Centre, the interaction: the chat (every answer lists its references) with the buttons
-  Export (download the conversation, export.py) and New conversation, the question field,
+  Export (download the conversation, export.py), My history and New conversation, the question field,
   then the settings a user changes from chat to chat (model, passages per search, searches per
   answer) and a cost line (this chat, spent / max of the spending limit, details).
 - Right, the result: the work product the assistant writes, its decision diagrams, all
@@ -100,6 +100,9 @@ OUTPUT_VIEWS = {
     "references": (":material/menu_book:", "references"),
     "steps": (":material/account_tree:", "search_steps"),
 }
+
+# Height of the page viewer of the Show page dialog in pixels (_show_page()).
+PAGE_VIEWER_HEIGHT = 650
 
 # Height of a decision diagram in the Diagrams view in pixels (a taller one scrolls).
 DIAGRAM_HEIGHT = 380
@@ -317,24 +320,41 @@ def _project_input_widgets(workspace: Workspace) -> None:
 # --- Sidebar: documents to search ---
 
 
-def _documents_section(categories: list[Category]) -> None:
+def _documents_section(categories: list[Category], library_page) -> None:
     """Sidebar section: which document types are searched, and how (hybrid search on/off).
 
     The choices are kept in the session state, not only in the widgets: Streamlit forgets a
     widget's value when another page is opened, and the settings must survive a visit to the
-    Knowledge base page.
+    Knowledge base page. `library_page`: the st.Page its Knowledge base button opens.
     """
-    documents_per_category = Counter(document["category"] for document in library.list_documents())
+    documents = library.list_documents()
 
     # The key gives the box the colour of the knowledge base (app.py).
     with st.container(key="documents_to_search"):
-        _documents_widgets(categories, documents_per_category)
+        _documents_widgets(categories, documents, library_page)
 
 
-def _documents_widgets(categories: list[Category], documents_per_category: Counter) -> None:
-    """Content of the Documents to search box: a switch per document type, then hybrid search."""
+def _library_stats(documents: list[dict]) -> str:
+    """The size of the knowledge base in one line: documents, pages, chunks, words."""
+    totals = library.summary(documents)
+    return t("library_stats", **{name: f"{value:,}" for name, value in totals.items()})
+
+
+def _documents_widgets(categories: list[Category], documents: list[dict], library_page) -> None:
+    """Content of the Documents to search box: the size of the knowledge base with a button to
+    browse it, a switch per document type, then hybrid search."""
     state = st.session_state
+    documents_per_category = Counter(document["category"] for document in documents)
     st.subheader(t("documents_to_search"))
+    st.caption(_library_stats(documents))
+    if st.button(
+        t("view_library"),
+        icon=":material/library_books:",
+        width="stretch",
+        help=t("open_library_help"),
+        disabled=_answering(),
+    ):
+        st.switch_page(library_page)
     active_ids = []
     for category in categories:
         # The key's start ("category_<id>_") gives the switch its document type's shade (app.py).
@@ -465,8 +485,50 @@ def _costs_row(username: str | None, limit: float) -> None:
 # --- References (used by the chat and the output section) ---
 
 
+def _show_page(source: dict, category_names: dict[str, str]) -> None:
+    """Content of the Show page dialog: the page of the PDF a passage comes from (or, switched
+    on, the whole document), the passage beside it, and a download of the whole document.
+
+    A dialog is a fragment: the switch only redraws the dialog, which stays open.
+    """
+    category = category_names.get(source["category"], source["category"])
+    st.caption(" · ".join(part for part in (category, source["section"]) if part))
+    try:
+        page = library.page_pdf(source, source["page"])
+    except (FileNotFoundError, ValueError):  # File removed, or replaced by one without this page.
+        st.warning(t("page_unavailable"), icon=":material/warning:")
+        return
+    path = library.document_path(source)
+    page_column, passage_column = st.columns([3, 2])
+    with passage_column:
+        st.caption(t("quoted_passage"))
+        with st.container(height=PAGE_VIEWER_HEIGHT - 70, border=True):
+            st.text(source["text"])
+        # The two ways to see the whole document side by side, below the passage.
+        with st.container(horizontal=True, vertical_alignment="center"):
+            whole = st.toggle(t("view_whole_document"), key="view_whole_document")
+            # data=a function: the file is only read when the button is clicked. on_click="ignore":
+            # downloading does not redraw the page, so the dialog stays open.
+            st.download_button(
+                t("download_whole_document"),
+                data=path.read_bytes,
+                file_name=path.name,
+                mime="application/pdf",
+                icon=":material/download:",
+                on_click="ignore",
+            )
+    with page_column:
+        if whole:
+            # The viewer cannot be told where to start, so say where the passage is.
+            st.caption(t("whole_document_note", page=source["page"]))
+            st.pdf(path, height=PAGE_VIEWER_HEIGHT - 30, alt=path.name)
+        else:
+            st.pdf(page, height=PAGE_VIEWER_HEIGHT, alt=t("page_number", page=source["page"]))
+
+
 def _show_reference(source: dict, category_names: dict[str, str], place: str) -> None:
-    """Show one passage: its location (document, section, page) in the title, the exact text inside.
+    """Show one passage: its location (document, section, page) in the title, the exact text inside,
+    and for a PDF a button that shows the page it stands on (_show_page()).
 
     `place`: where it is drawn ("m3" = below message 3, "doc", "dia", "refs"); with the category and
     the number it makes the key of the passage's box, which app.py colours by the category.
@@ -486,6 +548,15 @@ def _show_reference(source: dict, category_names: dict[str, str], place: str) ->
             found_by.append(t("found_by_keywords", rank=source["keyword_rank"], value=value))
         category = category_names.get(source["category"], source["category"])
         st.caption(t("found_by", category=category, how=t("and").join(found_by)))
+        if source["page"] and st.button(
+            t("show_page", page=source["page"]),
+            icon=":material/find_in_page:",
+            key=f"page_{place}_{source['number']}",
+            help=t("show_page_help"),
+            disabled=_answering(),
+        ):
+            # A dialog named after the passage, opened in this run.
+            st.dialog(f"[{source['number']}] {source['source']}", width="large")(_show_page)(source, category_names)
         st.text(source["text"])
 
 
@@ -708,19 +779,32 @@ def _notice(kind: str, text: str, icon: str) -> None:
     st.session_state["chat_notice"] = (kind, text, icon)
 
 
-def _chat_section(categories: list[Category], category_names: dict[str, str], rules: dict, flow_area, question):
+def _chat_section(
+    categories: list[Category], category_names: dict[str, str], rules: dict, flow_area, question, history_page
+):
     """The conversation in a scrolling box; below it the question field, the chat settings and the cost line.
 
+    Above the box: the Export, My history and New conversation buttons.
     `question`: the question to answer in this run (None = none, see render()).
     `rules`: the app settings (app_settings.load()), for the spending limit and the guard.
     `flow_area`: placeholder of the flow diagram (see _answer()).
+    `history_page`: the st.Page the My history button opens.
     Returns the placeholder of the cost line, filled by render() once the answer has run.
     """
     state = st.session_state
-    heading, export_column, new_column = st.columns([3, 2, 3], vertical_alignment="bottom")
+    heading, export_column, history_column, new_column = st.columns([3, 2, 2, 3], vertical_alignment="bottom")
     heading.subheader(t("chat"))
     # Filled at the end: the export must include the answer this run may add.
     export_area = export_column.empty()
+    # Next to New conversation: the conversations of a logged-in user are kept there.
+    if history_column.button(
+        t("nav_history"),
+        icon=":material/history:",
+        width="stretch",
+        help=t("nav_history_help"),
+        disabled=_answering(),
+    ):
+        st.switch_page(history_page)
     # on_click runs before the page is redrawn, so the new conversation shows at once.
     new_column.button(
         t("new_conversation"),
@@ -738,8 +822,7 @@ def _chat_section(categories: list[Category], category_names: dict[str, str], ru
                 st.info(t("knowledge_base_empty"), icon=":material/info:")
             elif not state["active_categories"]:
                 st.warning(t("all_switched_off"), icon=":material/warning:")
-            names = ", ".join(category.label(language.current()) for category in categories)
-            st.markdown(f":material/waving_hand: {t('welcome', categories=names)}")
+            st.markdown(f":material/waving_hand: {t('welcome')}")
             st.caption(t("ask_intro"))
             for request in EXAMPLE_REQUESTS:
                 st.button(
@@ -1083,8 +1166,8 @@ def _output_section(workspace: Workspace, category_names: dict[str, str]) -> Non
 # --- Page ---
 
 
-def render() -> None:
-    """Draw the assistant page."""
+def render(library_page, history_page) -> None:
+    """Draw the assistant page. `library_page`, `history_page`: the st.Pages its buttons open (app.py)."""
     categories = load_categories()
     category_names = {category.id: category.label(language.current()) for category in categories}
     _init_state(categories)
@@ -1111,9 +1194,10 @@ def render() -> None:
         # Above it: the language flags and the login box, drawn by app.py.
         _project_input_section(workspace)
         st.divider()
-        _documents_section(categories)
+        _documents_section(categories, library_page)
 
-    chat_column, output_column = st.columns([11, 9], gap="medium")
+    # Output 25 % wide by default; the user can drag the border between them (app.py, point 12).
+    chat_column, output_column = st.columns([3, 1], gap="medium")
     with output_column:
         # Drawn before the chat; an answer that changes it shows in the redraw after answering.
         _output_section(workspace, category_names)
@@ -1121,7 +1205,7 @@ def render() -> None:
         flow_area = st.empty()
         flow_area.html(flow_diagram.diagram_html(guard_on=rules["guard_enabled"], language=language.current()))
     with chat_column:
-        costs_area = _chat_section(categories, category_names, rules, flow_area, question)
+        costs_area = _chat_section(categories, category_names, rules, flow_area, question, history_page)
 
     if username and state["unsaved"] and state["messages"]:
         _save_with_warning(username)

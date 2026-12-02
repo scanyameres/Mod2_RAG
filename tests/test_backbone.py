@@ -150,6 +150,49 @@ def test_section_is_stored_searched_and_reported(monkeypatch):
     assert agent._location(source, {"housing": "Housing"}) == '[1] Wohnungsnorm.txt, section "4 Bäder › 4.2 Lüftung" (Housing)'
 
 
+def test_document_size_counts_overlapping_words_once(monkeypatch):
+    """Neighbouring chunks overlap, yet every word of the document is counted once."""
+    monkeypatch.setattr(settings, "CHUNK_SIZE", 60)
+    monkeypatch.setattr(settings, "CHUNK_OVERLAP", 20)
+    text = " ".join(f"word{n}" for n in range(200))
+    library.add_document("long.txt", text.encode(), "housing", EMBEDDINGS)
+    library.add_document("din_4102.txt", FIRE_STANDARD.encode(), "fire_safety", EMBEDDINGS)
+
+    documents = library.list_documents()
+    long_document = next(document for document in documents if document["source"] == "long.txt")
+    assert long_document["chunks"] > 10 and long_document["words"] == 200
+    assert long_document["pages"] == 0  # A text file has no pages.
+    totals = library.summary(documents)
+    assert totals["documents"] == 2 and totals["pages"] == 0
+    assert totals["chunks"] == sum(document["chunks"] for document in documents)
+    assert totals["words"] == 200 + len(FIRE_STANDARD.split())
+
+
+def test_page_pdf_gives_the_page_of_a_passage():
+    """The Show page dialog gets one page of the PDF as a small PDF of its own."""
+    import io
+
+    from fpdf import FPDF
+    from pypdf import PdfReader
+
+    pdf = FPDF()
+    for number in (1, 2, 3):
+        pdf.add_page()
+        pdf.set_font("Helvetica", size=12)
+        pdf.cell(text=f"Text of page {number}")
+    folder = settings.LIBRARY_DIR / "housing"
+    folder.mkdir(parents=True)
+    (folder / "norm.pdf").write_bytes(bytes(pdf.output()))
+    document = {"category": "housing", "source": "norm.pdf"}
+
+    page = PdfReader(io.BytesIO(library.page_pdf(document, 2))).pages
+    assert len(page) == 1 and "Text of page 2" in page[0].extract_text()
+    with pytest.raises(ValueError, match="no page 4"):
+        library.page_pdf(document, 4)
+    with pytest.raises(FileNotFoundError):
+        library.page_pdf({"category": "housing", "source": "missing.pdf"}, 1)
+
+
 def test_reciprocal_rank_fusion_prefers_items_in_both_rankings():
     scores = retrieval.reciprocal_rank_fusion([["a", "b", "c"], ["c", "a", "d"]])
     assert max(scores, key=scores.get) == "a"  # Rank 1 and 2 beats rank 3 and 1.
