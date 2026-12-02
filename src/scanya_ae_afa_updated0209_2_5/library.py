@@ -13,16 +13,18 @@ The original files are the source of truth, and the index is made from them in t
 Nothing happens by itself when files are copied into or deleted from the folders: one of
 the two must be run (build_index.py, or the Knowledge base page for the rebuild).
 
-Public: add_document(), remove_document(), list_documents(), library_files(),
+Public: add_document(), remove_document(), list_documents(), summary(), document_path(), page_pdf(), library_files(),
 pending_changes(), estimate_tokens(), sync_index(), rebuild_index().
 """
 
 import hashlib
+import io
 import re
 from datetime import datetime
 from pathlib import Path
 
 from langchain_core.embeddings import Embeddings
+from pypdf import PdfReader, PdfWriter
 
 from scanya_ae_afa_updated0209_2_5 import chunking, settings, store
 from scanya_ae_afa_updated0209_2_5.categories import load_categories
@@ -99,8 +101,49 @@ def add_document(file_name: str, data: bytes, category_id: str, embeddings: Embe
 
 
 def list_documents() -> list[dict]:
-    """Return the indexed documents (dicts: doc_id, category, source, added_at, chunks, sections)."""
+    """Return the indexed documents (dicts: doc_id, category, source, added_at, chunks, sections,
+    pages, words; see store.list_documents())."""
     return store.list_documents()
+
+
+def summary(documents: list[dict]) -> dict[str, int]:
+    """Totals of documents of list_documents(): documents, pages, chunks and words."""
+    return {
+        "documents": len(documents),
+        "pages": sum(document["pages"] for document in documents),
+        "chunks": sum(document["chunks"] for document in documents),
+        "words": sum(document["words"] for document in documents),
+    }
+
+
+def document_path(document: dict) -> Path:
+    """The original file of a document (it may be missing, e.g. deleted by hand).
+
+    `document`: any dict with "category" and "source", e.g. of list_documents() or a reference.
+    """
+    return settings.LIBRARY_DIR / document["category"] / document["source"]
+
+
+def page_pdf(document: dict, page: int) -> bytes:
+    """One page of a PDF document, as a small PDF of its own (to show where a passage stands).
+
+    `document`: as for document_path(); `page`: 1-based, as in the chunks' "page".
+
+    Raises:
+        FileNotFoundError: the document's file is not in data/library/.
+        ValueError: not a PDF, or no such page.
+    """
+    path = document_path(document)
+    if path.suffix.lower() != ".pdf":
+        raise ValueError(f"{path.name} is not a PDF.")
+    reader = PdfReader(path)  # Raises FileNotFoundError for a missing file.
+    if not 1 <= page <= len(reader.pages):
+        raise ValueError(f"{path.name} has no page {page}.")
+    writer = PdfWriter()
+    writer.add_page(reader.pages[page - 1])
+    output = io.BytesIO()
+    writer.write(output)
+    return output.getvalue()
 
 
 def remove_document(doc_id: str) -> None:
@@ -108,7 +151,7 @@ def remove_document(doc_id: str) -> None:
     for document in store.list_documents():
         if document["doc_id"] == doc_id:
             store.delete_document(doc_id)
-            (settings.LIBRARY_DIR / document["category"] / document["source"]).unlink(missing_ok=True)
+            document_path(document).unlink(missing_ok=True)
             return
 
 

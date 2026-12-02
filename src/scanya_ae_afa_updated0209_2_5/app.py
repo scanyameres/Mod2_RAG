@@ -1,10 +1,15 @@
-"""Streamlit entry point: page setup, the login box, and navigation between the three pages.
+"""Streamlit entry point: page setup, the login box, and the three pages.
 
 Run with start_app.bat, or: uv run streamlit run src/scanya_ae_afa_updated0209_2_5/app.py
 
 - Assistant (page_chat.py): the main page, with project input, settings, chat and output.
-- Knowledge base (page_library.py): add or remove the documents the assistant searches.
+- Knowledge base (page_library.py): browse and read the documents the assistant searches; the
+  admin also adds and removes them.
 - My history (page_history.py): the saved conversations of the logged-in user.
+
+There are no page links at the top: the Assistant page has a View Knowledge Base button (sidebar,
+below Documents to search) and a My history button (next to New conversation); the other two
+pages have a link back to the assistant. Each page gets the pages it switches to.
 
 The language flags (language.py) and the login box (auth.py) are drawn here, at the top of
 the sidebar, so they are on every page. Logging in is optional; the pages ask
@@ -48,10 +53,11 @@ st.set_page_config(page_title=t("page_title"), page_icon=":material/architecture
 #    References), blue = model (the settings below the chat, Search steps), orange = work
 #    product (Work product and Diagrams views); the chat is neutral grey, like You and Answer. The output view buttons take the
 #    colour of their view. The tints are see-through, so dark mode still works.
-# 5. The page links at the top start where the main content starts ("Assistant" above "Chat").
+# 5. (Free: the page links at the top were removed; the pages switch with buttons, see above.)
 # 6. No row of min/max numbers below the chat's sliders: the range is in their labels (page_chat.py).
-# 7. In a narrow window the output view buttons lose their icons and get smaller, so the four
-#    fit on one row (below VIEW_ICONS_MIN_WIDTH; with icons they need about that much).
+# 7. In a narrow output column the view buttons lose their icons and get smaller, so the four
+#    fit on one row (below VIEW_ICONS_MIN_WIDTH; with icons they need about that much). The
+#    output column is a CSS container, so this follows its width (point 12), not the window's.
 # 8. The flags on the language buttons (language.FLAG_CSS).
 # 9. Small export buttons (Markdown, CSV, JSON) in one row (page_chat._export_menu()).
 # 10. Chat: the user's questions on the right, avatar on the right side, in a light grey
@@ -65,11 +71,58 @@ st.set_page_config(page_title=t("page_title"), page_icon=":material/architecture
 #     product and the References view) and its box on the Knowledge base page with a bar in
 #     that shade on the left. The elements are found by the start of their keys
 #     ("category_<id>_", "ref_<id>_", "catlib_<id>", see page_chat.py and page_library.py).
+# 12. The border between chat and output can be dragged, like the sidebar's. The output column
+#     is OUTPUT_WIDTH wide by default; its width is the CSS variable --output-width, which
+#     RESIZE_SCRIPT sets while dragging and keeps in the browser (localStorage), so it stays
+#     after a reload. The grip is the gap left of the output column (its ::before; the
+#     gap between the columns, gap="medium", is 2rem). Only in windows wide enough for side-by-side columns (Streamlit stacks them
+#     below 640px).
 BOX_HEIGHT = "calc(100vh - 27.5rem)"  # Chat box and output boxes.
 BOX_MIN_HEIGHT = "12rem"  # In a low window the page scrolls rather than squeezing the boxes further.
 SIDE_PADDING = "2rem"
-VIEW_ICONS_MIN_WIDTH = "1700px"  # Window width from which the output view buttons show icons.
-NAV_INDENT = "1rem"  # SIDE_PADDING minus the header's own padding (1rem), measured.
+VIEW_ICONS_MIN_WIDTH = "560px"  # Output column width from which the view buttons show icons.
+OUTPUT_WIDTH = "25%"  # Default width of the output column (of the main area).
+# The chat and output columns: the row of columns that holds the chat box.
+LAYOUT_ROW = "[data-testid='stHorizontalBlock']:has(> [data-testid='stColumn'] .st-key-chat_box)"
+OUTPUT_COLUMN = f"{LAYOUT_ROW} > [data-testid='stColumn']:last-child"
+# Point 12: dragging the grip left of the output column. The grip is the column's ::before, so
+# a press on it reaches the column itself, left of its box. The width is kept between 15 % and
+# 70 % of the row.
+RESIZE_SCRIPT = f"""
+<script>
+(() => {{
+  if (window.outputResizerReady) return;  // Once per browser tab (the script survives reruns).
+  window.outputResizerReady = true;
+  const STORAGE_KEY = "outputColumnWidth";
+  const root = document.documentElement;
+  const setWidth = (percent) => root.style.setProperty("--output-width", percent + "%");
+  try {{ const saved = localStorage.getItem(STORAGE_KEY); if (saved) setWidth(saved); }} catch (e) {{}}
+  let row = null, percent = null;
+  document.addEventListener("pointerdown", (event) => {{
+    const column = event.target;
+    if (!column.matches || !column.matches("{OUTPUT_COLUMN}")) return;
+    if (event.clientX >= column.getBoundingClientRect().left) return;  // In the column, not on the grip.
+    row = column.parentElement;
+    event.preventDefault();
+    document.body.style.userSelect = "none";
+    document.body.style.cursor = "col-resize";
+  }});
+  document.addEventListener("pointermove", (event) => {{
+    if (!row) return;
+    const box = row.getBoundingClientRect();
+    percent = Math.round(Math.min(70, Math.max(15, (box.right - event.clientX) / box.width * 100)));
+    setWidth(percent);
+  }});
+  document.addEventListener("pointerup", () => {{
+    if (!row) return;
+    row = null;
+    document.body.style.userSelect = "";
+    document.body.style.cursor = "";
+    if (percent !== null) try {{ localStorage.setItem(STORAGE_KEY, percent); }} catch (e) {{}}
+  }});
+}})();
+</script>
+"""
 KNOWLEDGE, MODEL, OUTPUT, NEUTRAL = (
     flow_diagram.COLOURS[name] for name in ("knowledge", "model", "output", "neutral")
 )
@@ -115,9 +168,16 @@ st.html(
         border-color: rgba(var(--rgb), 0.4) !important; color: inherit !important; }}
     .st-key-output_view button[kind='segmented_controlActive'] {{ background: rgba(var(--rgb), 0.26) !important;
         border-color: rgb(var(--rgb)) !important; font-weight: 600; }}
-    [data-testid='stTopNav'] {{ margin-left: {NAV_INDENT}; }}
     .st-key-chat_settings [data-testid='stSliderTickBar'] {{ display: none; }}
-    @media (max-width: {VIEW_ICONS_MIN_WIDTH}) {{
+    {OUTPUT_COLUMN} {{ container-type: inline-size; }}
+    @media (min-width: 640px) {{
+        {LAYOUT_ROW} > [data-testid='stColumn']:first-child {{ flex: 1 1 0 !important; width: auto !important; }}
+        {OUTPUT_COLUMN} {{ position: relative; overflow: visible;
+            flex: 0 0 var(--output-width, {OUTPUT_WIDTH}) !important; width: var(--output-width, {OUTPUT_WIDTH}) !important; }}
+        {OUTPUT_COLUMN}::before {{ content: ''; position: absolute; top: 0; bottom: 0; left: -1.75rem; width: 1.5rem;
+            cursor: col-resize; border-radius: 0.35rem; transition: background 0.2s; }}
+        {OUTPUT_COLUMN}:hover::before {{ background: rgba({NEUTRAL}, 0.12); }} }}
+    @container (max-width: {VIEW_ICONS_MIN_WIDTH}) {{
         .st-key-output_view button span:has(> [data-testid='stIconMaterial']) {{ display: none; }}
         .st-key-output_view button {{ padding: 0 0.4rem !important; }}
         .st-key-output_view button p {{ font-size: 0.8rem; }} }}
@@ -130,27 +190,34 @@ st.html(
     {CATEGORY_CSS}
     {FLAG_CSS}
     </style>
-    """
+    {RESIZE_SCRIPT}
+    """,
+    unsafe_allow_javascript=True,  # For RESIZE_SCRIPT (point 12); all of it is written here.
 )
 
-# Page links at the top, so the sidebar is free for the login, the assistant's input and settings.
+# The pages, without page links (position="hidden"): the pages have buttons to switch between
+# them (see the docstring). The lambdas run only when a page is drawn, when all three exist.
 assistant_page = st.Page(
-    page_chat.render, title=t("nav_assistant"), icon=":material/forum:", url_path="assistant", default=True
+    lambda: page_chat.render(library_page, history_page),
+    title=t("nav_assistant"),
+    icon=":material/forum:",
+    url_path="assistant",
+    default=True,
 )
-page = st.navigation(
-    [
-        assistant_page,
-        st.Page(page_library.render, title=t("nav_library"), icon=":material/library_books:", url_path="knowledge-base"),
-        # The history page gets the assistant page, to switch to it when a conversation is opened.
-        st.Page(
-            lambda: page_history.render(assistant_page),
-            title=t("nav_history"),
-            icon=":material/history:",
-            url_path="history",
-        ),
-    ],
-    position="top",
+library_page = st.Page(
+    lambda: page_library.render(assistant_page),
+    title=t("nav_library"),
+    icon=":material/library_books:",
+    url_path="knowledge-base",
 )
+# The history page also switches to the assistant page when a conversation is opened.
+history_page = st.Page(
+    lambda: page_history.render(assistant_page),
+    title=t("nav_history"),
+    icon=":material/history:",
+    url_path="history",
+)
+page = st.navigation([assistant_page, library_page, history_page], position="hidden")
 
 # The language flags and the login box, at the top of the sidebar on every page. The login box
 # must come after st.navigation():
