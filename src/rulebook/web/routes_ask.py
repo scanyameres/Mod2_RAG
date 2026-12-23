@@ -24,7 +24,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from markupsafe import Markup
 
 from rulebook import agent, app_settings, conversations, costs, diagrams, dossier, export, flow, library, runs, settings
-from rulebook.web.common import Visitor, format_number, read_note, read_visitor, render, signed_note, templates
+from rulebook.web.common import Visitor, attachment, format_number, read_note, read_visitor, render, signed_note, templates
 
 router = APIRouter()
 
@@ -39,7 +39,6 @@ EXPORT_TYPES = {
 
 # --- Rendering helpers (registered in the template engine) ---
 
-_CITATION = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
 _LINK = re.compile(r'<a href="([^"]*)"')
 _IMAGE = re.compile(r"<img\b[^>]*>")
 # Same-site paths, but not "//host" or "/\\host" (browsers read both as another host).
@@ -86,7 +85,7 @@ def render_markdown(text: str, passage_ids: dict | None = None) -> Markup:
         return "".join(parts)
 
     parts = _TAG.split(body)  # even indexes: text between tags
-    return Markup("".join(_CITATION.sub(cite, part) if i % 2 == 0 else part for i, part in enumerate(parts)))
+    return Markup("".join(conversations.CITATION.sub(cite, part) if i % 2 == 0 else part for i, part in enumerate(parts)))
 
 
 templates.env.globals["md"] = render_markdown
@@ -208,7 +207,7 @@ def _page(request: Request, conversation: dict | None, project: dict | None, pre
         chat_cost=sum(u["cost"] or 0 for u in usage),
         chat_tokens=sum((u["input_tokens"] or 0) + (u["output_tokens"] or 0) for u in usage),
         unpriced=sum(u["unpriced"] or 0 for u in usage),
-        spent=spent, limit=limit, over_limit=spent >= limit, guard_on=guard_on,
+        spent=spent, limit=limit, over_limit=spent >= limit,
         flow_nodes=flow.nodes(visitor.lang, guard_on),
         message_flow=lambda m: _message_flow(visitor.lang, m, guard_on),
         stage_labels=flow.stage_labels(visitor.lang), examples=EXAMPLES,
@@ -363,8 +362,7 @@ def _file_name(title: str, fallback: str) -> str:
 
 
 def _download(data: bytes | str, file_name: str, media_type: str) -> Response:
-    return Response(data, media_type=media_type,
-                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(file_name)}"})
+    return Response(data, media_type=media_type, headers=attachment(file_name))
 
 
 @router.get("/c/{conversation_id}/export.{kind}")

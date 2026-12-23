@@ -39,7 +39,7 @@ The reasons for this design (measurements, the alternatives considered, a red-te
 
 ## Runs
 
-At most one answer per conversation, one analysis and one check per project run at a time. Unique indexes on `runs` enforce this atomically, and `runs.start` raises `Busy`. A failure is sent as a `failed` event with a code (no key, timeout, rate limit, provider, restart), which the page shows translated; the details go to the server log. The browser's own `error` event (a dropped connection) is only a reconnect. A run's events can be read and cancelled only by the visitor who started it.
+At most one answer per conversation, one analysis and one check per project, and one library job (parsing or embedding) run at a time. Unique indexes on `runs` enforce this atomically, and `runs.start` raises `Busy`. A failure is sent as a `failed` event with a code (no key, timeout, rate limit, provider, restart), which the page shows translated; the details go to the server log. The browser's own `error` event (a dropped connection) is only a reconnect. A run's events can be read and cancelled only by the visitor who started it.
 
 ## Deployment
 
@@ -47,7 +47,7 @@ At most one answer per conversation, one analysis and one check per project run 
 
 ## Major decisions
 
-- **No Streamlit, no LangChain.** Server-rendered pages with htmx, and runs that live on the server, make streaming, reloads and multi-step work simple. The tool loop is about 300 readable lines.
+- **No Streamlit, no LangChain.** Server-rendered pages with htmx, and runs that live on the server, make streaming, reloads and multi-step work simple. The whole tool loop is one readable module (`agent.py`).
 - **SQLite only.** One file for the library (FTS5 plus float16 vectors searched with numpy) and one for people's work. It is enough for thousands of documents and costs nothing to host.
 - **Per-document triage over outlines.** In experiments, asking about the whole library at once missed most documents. One call per document found every applicable document, with no false positives, for about $0.02 per project.
 - **Commentary is labelled, never dropped.** The CTE "documentos con comentarios" mix the binding text with ministry commentary. The commentary is useful, but the answers say which kind they quote.

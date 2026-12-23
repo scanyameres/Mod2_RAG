@@ -53,6 +53,7 @@ def fake_library(monkeypatch):
     monkeypatch.setattr(library, "own_parts", lambda doc, listed: {n: {"nodes": [n], "chars": len(SECTION_TEXT.get(n, ""))}
                                                                    for n in listed})
     monkeypatch.setattr(library, "nodes_text", lambda ids, max_chars=0: " ".join(SECTION_TEXT.get(n, "") for n in ids))
+    monkeypatch.setattr(library, "existing_nodes", lambda ids: {i for d in DOCS.values() for i, *_ in d["outline"]} & set(ids))
     monkeypatch.setattr(library, "node", lambda n: {"id": n, "path": ["SI", f"node {n}"]})
     original = dossier.start_analysis
     monkeypatch.setattr(dossier, "start_analysis", lambda *a, **k: original(*a, **{**k, "wait": True}))
@@ -178,13 +179,13 @@ def test_retriage_prompt_carries_the_previous_decision(fake_llm, analysed):
     assert any("Previous decision for this document" in p and "evacuation_height_m: '' → '15'" in p for p in prompts)
 
 
-def test_context_and_applicable_documents(fake_llm):
+def test_context_and_excluded_documents(fake_llm):
     fake_llm.script = script
     project_id = dossier.create_project(None, "s1", "Office", BRIEF, "es/ct/terrassa")
     assert dossier.context(project_id, "en") == ""
-    assert dossier.applicable_documents(project_id) is None
+    assert dossier.excluded_documents(project_id) == set()
     dossier.start_analysis(project_id, "en", None, "s1")
-    assert sorted(dossier.applicable_documents(project_id)) == ["cte/SE-A.pdf", "cte/SI.pdf", "poum_terrassa/POUM.pdf"]
+    assert dossier.excluded_documents(project_id) == {"cte/RSCIEI.pdf"}  # by its own quoted scope
     text = dossier.context(project_id, "ca")
     assert "use=office" in text and "structure=reinforced concrete" in text.split("Assumed, not confirmed:")[1]
     assert "SI 3 Evacuación de ocupantes [12]" in text
@@ -326,9 +327,10 @@ def test_users_call_on_a_document_to_check(analysed):
     dossier.set_review(analysed, "poum_terrassa/POUM.pdf", 0, "not_relevant")
     v = dossier.view(analysed)
     assert [d["id"] for d in v["documents"]["not_applicable"] if d["call"] == "not_relevant"] == ["poum_terrassa/POUM.pdf"]
-    assert "poum_terrassa/POUM.pdf" not in dossier.applicable_documents(analysed)
     assert "poum_terrassa/POUM.pdf" in dossier.excluded_documents(analysed)  # Ask no longer searches it
     assert v["review"]["total"] == 2  # its sections leave the review
+    summary = dossier.summary(analysed)  # the project list's cheap counts agree with the page
+    assert summary == {k: v["counts"][k] for k in ("applies", "check", "not_applicable", "sections")}
     dossier.set_review(analysed, "poum_terrassa/POUM.pdf", 0, "applies")
     assert "poum_terrassa/POUM.pdf" in [d["id"] for d in dossier.view(analysed)["documents"]["applies"]]
     with pytest.raises(ValueError):
@@ -370,7 +372,7 @@ def test_review_page_marks_toggle_and_rest(client, fake_llm):
 # --- The automatic compliance check ---
 
 def test_check_keeps_only_quoted_requirements_and_verdicts(analysed):
-    assert dossier.check_estimate(analysed, "cte/SI.pdf")["sections"] == 2
+    assert dossier.check_estimates(analysed, ["cte/SI.pdf"])["cte/SI.pdf"]["sections"] == 2
     run_id = dossier.start_check(analysed, "cte/SI.pdf", "en", None, "s1", wait=True)
     assert runs.get(run_id)["status"] == "done", runs.get(run_id)["error"]
     found = dossier.checks(analysed)
@@ -405,7 +407,7 @@ def test_check_page_start_and_accept(client, fake_llm):
         r = client.post(f"/p/{project_id}/check", data={"document_id": "cte/SI.pdf"})
     finally:
         routes.dossier.start_check = original
-    assert r.status_code == 200 and "Suggested: complies" in r.text and "Accept 1 suggestions" in r.text
+    assert r.status_code == 200 and "Suggested: complies" in r.text and "Accept suggestions (1)" in r.text
     client.post(f"/p/{project_id}/review", data={"document_id": "cte/SI.pdf", "node": "accept"},
                 headers={"HX-Request": "true"})
     assert dossier.reviews(project_id) == {("cte/SI.pdf", 11): {**dossier.reviews(project_id)[("cte/SI.pdf", 11)],

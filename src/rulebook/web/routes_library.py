@@ -21,7 +21,7 @@ from rulebook.web.common import read_visitor, render, require_admin
 router = APIRouter()
 
 _MESSAGES = {"removed": "library.removed", "done": "library.run_done"}
-_ERRORS = {"library.bad_corpus", "library.not_pdf", "library.too_big"}
+_ERRORS = {"library.bad_corpus", "library.not_pdf", "library.too_big", "library.busy"}
 
 
 def _document_or_404(request: Request, document_id: str) -> dict:
@@ -109,8 +109,12 @@ def source(request: Request, passage_id: int, full: bool = False):
 # --------------------------------------------------------------------------- admin
 
 def _start(request: Request, kind: str, work) -> RedirectResponse:
+    """Start a library job; only one runs at a time (a second would overlap its writes)."""
     visitor = require_admin(request)
-    run_id = runs.start(kind, work, owner_id=visitor.user_id, session_id=visitor.session_id)
+    try:
+        run_id = runs.start(kind, work, owner_id=visitor.user_id, session_id=visitor.session_id)
+    except runs.Busy:
+        return RedirectResponse("/library?error=library.busy", status_code=303)
     return RedirectResponse(f"/library?run={run_id}", status_code=303)
 
 

@@ -58,6 +58,7 @@ parsing = "S'estan analitzant els documents…"
 embedding = "S'estan calculant els embeddings dels fragments…"
 bad_corpus = "Tria un dels corpus."
 not_pdf = "Només es poden afegir fitxers PDF."
+busy = "La biblioteca ja s'està actualitzant. Espera que acabi aquesta tasca."
 too_big = "El fitxer supera els {mb} MB."
 
 search_label = "Cerca a la biblioteca"

@@ -7,6 +7,7 @@ login and the interface language. Signed with config.session_secret(), so it can
 
 import json
 import secrets
+from urllib.parse import quote
 from dataclasses import dataclass, field
 from functools import lru_cache
 
@@ -121,9 +122,17 @@ def _browser_language(request: Request) -> str:
 def render(request: Request, template: str, status_code: int = 200, **context) -> HTMLResponse:
     """Render a template with the visitor, `t` and the common values."""
     visitor = read_visitor(request)
-    context.update(request=request, visitor=visitor, t=visitor.t, lang=visitor.lang, languages=settings.LANGUAGES,
-                   usd=costs.format_usd)
+    context.update(request=request, visitor=visitor, t=visitor.t, lang=visitor.lang, languages=settings.LANGUAGES)
     return templates.TemplateResponse(request, template, context, status_code=status_code)
+
+
+def attachment(file_name: str) -> dict:
+    """A download header that works for any file name: an ASCII fallback plus the UTF-8 name (RFC 6266)."""
+    stem, dot, ext = file_name.rpartition(".")
+    stem, ext = (stem, ext) if dot else (file_name, "")
+    ascii_stem = "".join(c if c.isascii() and (c.isalnum() or c in "-_") else "_" for c in stem).strip("_") or "download"
+    ascii_name = f"{ascii_stem}.{ext}" if ext else ascii_stem
+    return {"Content-Disposition": f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(file_name)}"}
 
 
 def require_admin(request: Request) -> Visitor:

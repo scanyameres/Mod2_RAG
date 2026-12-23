@@ -10,7 +10,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from rulebook import agent, app_settings, conversations, db, dossier, library, llm, prompts, runs, settings
+from rulebook import agent, app_settings, conversations, db, dossier, library, prompts, runs, settings
 from rulebook.library import Corpus, Hit
 from rulebook.llm import Reply, ToolCall, Usage
 
@@ -37,6 +37,7 @@ def fake_library(monkeypatch):
     monkeypatch.setattr(library, "corpora_for", lambda j, domain="building": corpora)
     monkeypatch.setattr(library, "search", search)
     monkeypatch.setattr(library, "passage", lambda pid: {**passages[pid].__dict__} if pid in passages else None)
+    monkeypatch.setattr(library, "passages", lambda ids: [{**passages[i].__dict__} for i in ids if i in passages])
     monkeypatch.setattr(library, "node", lambda nid: {"id": nid, "title": "4 Dimensionado", "path": ["SI 3", "4 Dimensionado"]})
     monkeypatch.setattr(library, "section_text", lambda nid, max_chars=0: {
         "node": {"id": nid, "title": "4 Dimensionado", "path": ["SI 3", "4 Dimensionado"]},

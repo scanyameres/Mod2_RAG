@@ -24,11 +24,16 @@ def document(document_id: str) -> dict | None
 def outline(document_id: str, max_depth: int = 2) -> list[dict]
     # pre-order: id, parent_id, depth, title, page_start, page_end
 def node(node_id: int) -> dict | None                           # + document_id, path: list[str] (titles root → node)
+def existing_nodes(node_ids: list[int]) -> set[int]              # those still in the library (after a rebuild)
 def section_text(node_id: int, max_chars: int = settings.MAX_SECTION_CHARS) -> dict
     # {"node": node(...), "text": str with "[p. N]" page markers and commentary paragraphs
     #  prefixed "[commentary] ", "passage_ids": [int], "truncated": bool}
 def scope_text(document_id: str, max_chars: int = 6000) -> str
     # the document's own statement of scope (e.g. "Ámbito de aplicación"), else its first pages
+def own_parts(document_id: str, listed: list[int]) -> dict[int, dict]
+    # for the check: node id → {"nodes": the nodes of its own text, "chars"}; a listed section's
+    # own text leaves out the subtrees of the other listed sections
+def nodes_text(node_ids: list[int], max_chars: int = settings.MAX_SECTION_CHARS) -> str
 @dataclass
 class Hit:
     passage_id: int; document_id: str; corpus_id: str; file_name: str; title: str
@@ -39,7 +44,10 @@ def search(query: str, corpus_ids: list[str], hybrid: bool = True, k: int = sett
            document_ids: list[str] | None = None) -> tuple[list[Hit], list[Usage]]
     # FTS5 keyword ranking + (if hybrid and embeddings exist) vector ranking, merged by RRF;
     # filtered by corpus (and documents) before ranking. Usage = the query embedding request(s).
-def passage(passage_id: int) -> dict | None                     # Hit fields as a dict
+def passage(passage_id: int) -> dict | None                     # Hit fields as a dict, + node_id
+def passages(passage_ids: list[int]) -> list[dict]               # the same, one query, in the ids' order
+def has_embeddings() -> bool                                     # False: every search is keyword-only
+def forget_caches() -> None                                      # after the library changed (ingest calls it)
 def file_path(document_id: str) -> Path
 def page_png(document_id: str, page: int, highlight: str | None = None) -> tuple[bytes, list[list[float]]]
     # the page rendered as PNG and the highlight rectangles as [x0, y0, x1, y1] in 0..1 of the page
@@ -54,18 +62,14 @@ Source viewer (owned by Library, used by every area): `GET /source/{passage_id}`
 def context(project_id: int, lang: str) -> str
     # text for the system prompt of an answer: confirmed facts, missing decisive facts,
     # documents and sections that apply (titles + node ids), excluded documents with reason,
-    # gaps. "" if the project has no analysis yet.
+    # the user's review (needs action, notes), requirements the check found unmet, gaps.
+    # "" if the project has no analysis yet.
 def decisions(project_id: int) -> dict[str, dict]
     # document_id → {verdict, reason, quote, facts_used, sections} (the model's decisions).
     # Ask searches the switched-on corpora minus excluded_documents(), so documents added
     # later are searched.
-def applicable_documents(project_id: int) -> list[str] | None
-    # document ids that apply or are "to check"; None = no analysis yet
 def excluded_documents(project_id: int) -> set[str]
     # documents excluded by their own scope or by the user's call: Ask does not search them
-def checks(project_id: int) -> dict[tuple[str, int], dict]
-    # (document_id, node_id) → {suggestion, requirements, source_hash, checked_at}: the automatic
-    # check's suggestions; the user's marks stay in reviews()
 def project(project_id: int) -> dict | None                     # the projects row as dict
 def projects_for(owner_id: int | None, session_id: str | None) -> list[dict]
 ```

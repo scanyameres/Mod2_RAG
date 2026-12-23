@@ -59,7 +59,6 @@ async def save_settings(request: Request):
         "spending_limit": form.get("spending_limit"),
         "guard": form.get("guard") == "on",
     })
-    backup.changed()
     return RedirectResponse("/settings?saved=settings", status_code=303)
 
 
@@ -67,7 +66,6 @@ async def save_settings(request: Request):
 def reset_settings(request: Request):
     require_admin(request)
     app_settings.reset()
-    backup.changed()
     return RedirectResponse("/settings?saved=reset", status_code=303)
 
 
@@ -79,7 +77,6 @@ def create_account(request: Request, username: str = Form(...), password: str = 
         users.create(username, password, name, settings.ADMIN_ROLE if admin == "on" else settings.USER_ROLE)
     except users.AccountError as error:
         return _page(request, error=str(error), status_code=400)
-    backup.changed()
     return RedirectResponse("/settings?saved=account#accounts", status_code=303)
 
 
@@ -90,7 +87,6 @@ def set_password(request: Request, username: str = Form(...), password: str = Fo
         users.set_password(username, password)
     except users.AccountError as error:
         return _page(request, error=str(error), status_code=400)
-    backup.changed()
     return RedirectResponse("/settings?saved=password#accounts", status_code=303)
 
 

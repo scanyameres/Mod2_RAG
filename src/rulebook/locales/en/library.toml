@@ -58,6 +58,7 @@ parsing = "Parsing the documents…"
 embedding = "Embedding the passages…"
 bad_corpus = "Choose one of the corpora."
 not_pdf = "Only PDF files can be added."
+busy = "The library is already being updated. Wait until that job ends."
 too_big = "The file is larger than {mb} MB."
 
 search_label = "Search the library"

@@ -39,6 +39,7 @@ This module never imports rulebook.web. The printable report is in dossier_repor
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import unicodedata
@@ -87,6 +88,8 @@ DEMO_FILE = settings.PROJECT_ROOT / "samples" / "demo_project.json"
 SECTION_STATUSES = ("complies", "action", "not_relevant")  # '' = still to review
 DOCUMENT_CALLS = ("applies", "not_relevant")  # the user's call on a "to check" document
 MAX_REVIEW_NOTE = 2000  # characters of a review note
+CHECK_STATUSES = ("complies", "does_not_comply", "missing_data")  # of one requirement
+SUGGESTED_MARK = {"complies": "complies", "action": "action", "not_relevant": "not_relevant"}  # "missing_data": none
 
 
 def _now() -> str:
@@ -200,6 +203,7 @@ def add_files(project_id: int, files: list[tuple[str, bytes]]) -> list[str]:
 
 
 def remove_file(project_id: int, file_id: int) -> None:
+    """Remove one file of the project (its text no longer reaches the analysis or the check)."""
     with db.app() as con:
         con.execute("DELETE FROM project_files WHERE id=? AND project_id=?", (file_id, project_id))
         _touch(con, project_id)
@@ -545,6 +549,7 @@ def find_gaps(project_id: int, lang: str, run: runs.Run | None = None) -> list[d
 
 
 def gaps(project_id: int) -> list[dict]:
+    """The regulations the library lacks, as the last analysis found them."""
     with db.app() as con:
         return [dict(r) for r in con.execute("SELECT * FROM gaps WHERE project_id=? ORDER BY id", (project_id,))]
 
@@ -587,12 +592,17 @@ def start_analysis(project_id: int, lang: str, owner_id: int | None, session_id:
                       owner_id=owner_id, session_id=session_id, project_id=project_id, wait=wait)
 
 
+def _active(project_id: int, kind: str) -> str | None:
+    """Id of the run of this kind still working on the project, if any."""
+    with db.app() as con:
+        row = con.execute("SELECT id FROM runs WHERE project_id=? AND kind=? AND status='running'"
+                          " ORDER BY created_at DESC LIMIT 1", (project_id, kind)).fetchone()
+    return row["id"] if row else None
+
+
 def active_run(project_id: int) -> str | None:
     """Id of the analysis run still working on this project, if any."""
-    with db.app() as con:
-        row = con.execute("SELECT id FROM runs WHERE project_id=? AND kind='analyse' AND status='running'"
-                          " ORDER BY created_at DESC LIMIT 1", (project_id,)).fetchone()
-    return row["id"] if row else None
+    return _active(project_id, "analyse")
 
 
 def last_run(project_id: int) -> dict | None:
@@ -696,15 +706,62 @@ def set_review(project_id: int, document_id: str, node_id: int, status: str | No
     current = reviews(project_id).get((document_id, node_id), {"status": "", "note": ""})
     status = current["status"] if status is None else status
     note = current["note"] if note is None else note.strip()[:MAX_REVIEW_NOTE]
+    _save_reviews(project_id, document_id, {node_id: (status, note)})
+
+
+def toggle_review(project_id: int, document_id: str, node_id: int, status: str) -> None:
+    """Mark a section, or clear its mark when it already has this one (clicking a mark again)."""
+    current = reviews(project_id).get((document_id, node_id), {}).get("status", "")
+    set_review(project_id, document_id, node_id, "" if status == current else status)
+
+
+def mark_rest(project_id: int, document_id: str, status: str) -> int:
+    """Give every section of the document still to review this mark; returns how many."""
+    if status not in SECTION_STATUSES:
+        raise ValueError(f"unknown status {status!r}")
+    decision = decisions(project_id).get(document_id)
+    if decision is None:
+        raise ValueError("not in this dossier")
+    marks = reviews(project_id)
+    todo = {n: (status, marks.get((document_id, n), {}).get("note", "")) for n in decision["sections"]
+            if not marks.get((document_id, n), {}).get("status")}
+    _save_reviews(project_id, document_id, todo)
+    return len(todo)
+
+
+def accept_suggestions(project_id: int, document_id: str) -> int:
+    """Turn the check's suggestions into marks, for the sections of the document still to review.
+
+    "Data missing" suggests no mark and is left to the user. Returns how many sections were marked."""
+    decision = decisions(project_id).get(document_id)
+    if decision is None:
+        raise ValueError("not in this dossier")
+    marks, found = reviews(project_id), checks(project_id)
+    todo = {}
+    for node_id in decision["sections"]:
+        mark = (found.get((document_id, node_id)) or {}).get("mark")
+        current = marks.get((document_id, node_id), {})
+        if mark and not current.get("status"):
+            todo[node_id] = (mark, current.get("note", ""))
+    _save_reviews(project_id, document_id, todo)
+    return len(todo)
+
+
+def _save_reviews(project_id: int, document_id: str, items: dict[int, tuple[str, str]]) -> None:
+    """Write node_id → (status, note) in one transaction; a review with neither is deleted."""
+    if not items:
+        return
+    now = _now()
     with db.app() as con:
-        if not status and not note:
-            con.execute("DELETE FROM reviews WHERE project_id=? AND document_id=? AND node_id=?",
-                        (project_id, document_id, node_id))
-        else:
-            con.execute("INSERT INTO reviews (project_id, document_id, node_id, status, note, updated_at) "
-                        "VALUES (?,?,?,?,?,?) ON CONFLICT (project_id, document_id, node_id) "
-                        "DO UPDATE SET status=excluded.status, note=excluded.note, updated_at=excluded.updated_at",
-                        (project_id, document_id, node_id, status, note, _now()))
+        for node_id, (status, note) in items.items():
+            if not status and not note:
+                con.execute("DELETE FROM reviews WHERE project_id=? AND document_id=? AND node_id=?",
+                            (project_id, document_id, node_id))
+            else:
+                con.execute("INSERT INTO reviews (project_id, document_id, node_id, status, note, updated_at) "
+                            "VALUES (?,?,?,?,?,?) ON CONFLICT (project_id, document_id, node_id) "
+                            "DO UPDATE SET status=excluded.status, note=excluded.note, updated_at=excluded.updated_at",
+                            (project_id, document_id, node_id, status, note, now))
         _touch(con, project_id)
 
 
@@ -716,8 +773,6 @@ def _effective(verdict: str, call: str) -> str:
 
 
 # --------------------------------------------------------------------------- compliance check (paid)
-
-CHECK_STATUSES = ("complies", "does_not_comply", "missing_data")
 
 CHECK_PROMPT = """You check whether a building project meets one section of a regulation. An architect will review your answer.
 
@@ -740,17 +795,14 @@ Reply with JSON only: {{"requirements": [{{"requirement": "...", "regulation_quo
 
 def check_source(project_id: int) -> tuple[str, str]:
     """(the project's text given to the check, a hash of it): a check made against another text is stale."""
-    import hashlib
-
     text = source_text(project_id)[: settings.CHECK_PROJECT_CHARS]
     return text, hashlib.sha1(text.encode()).hexdigest()[:16]
 
 
-def _check_parts(project_id: int, document_id: str) -> list[tuple[dict, list[int], int]]:
+def _check_parts(document_id: str, decision: dict | None) -> list[tuple[dict, list[int], int]]:
     """(outline node, the nodes of its own text, that text's length) for each section of the
     reading list worth checking. A section's own text leaves out its listed sub-sections (they
     are checked on their own), so nothing is sent twice. No text is read here."""
-    decision = decisions(project_id).get(document_id)
     if not decision:
         return []
     parts = library.own_parts(document_id, decision["sections"])
@@ -759,22 +811,22 @@ def _check_parts(project_id: int, document_id: str) -> list[tuple[dict, list[int
             if n["id"] in parts and parts[n["id"]]["chars"] >= settings.CHECK_MIN_SECTION_CHARS]
 
 
-def _check_units(project_id: int, document_id: str) -> list[tuple[dict, str]]:
-    """(outline node, its own text) for each section to check (see _check_parts)."""
-    return [(n, library.nodes_text(ids, settings.CHECK_SECTION_CHARS))
-            for n, ids, _ in _check_parts(project_id, document_id)]
+def check_estimates(project_id: int, document_ids: list[str], model: str = settings.DOSSIER_MODEL) -> dict[str, dict]:
+    """document_id → {sections, tokens, cost (None if prices are unknown)} of checking it, before running it.
 
-
-def check_estimate(project_id: int, document_id: str, model: str = settings.DOSSIER_MODEL) -> dict:
-    """{sections, tokens, cost (None if prices are unknown)} of checking one document, before running it."""
-    parts = _check_parts(project_id, document_id)
-    project_text, _ = check_source(project_id)
-    chars = sum(min(size, settings.CHECK_SECTION_CHARS) + len(project_text) + len(CHECK_PROMPT) for _, _, size in parts)
-    tokens_in = int(chars / settings.CHECK_CHARS_PER_TOKEN)
-    tokens_out = settings.CHECK_OUTPUT_TOKENS * len(parts)
+    Calibrated on real checks (settings.CHECK_CHARS_PER_TOKEN, CHECK_OUTPUT_TOKENS); it errs on the high side."""
+    decided = decisions(project_id)
+    project_chars = len(check_source(project_id)[0])
     prices = costs.cached_price(model)  # page loads never wait for the price list
-    cost = tokens_in * prices[0] + tokens_out * prices[1] if prices else None
-    return {"sections": len(parts), "tokens": tokens_in + tokens_out, "cost": cost}
+    result = {}
+    for document_id in document_ids:
+        parts = _check_parts(document_id, decided.get(document_id))
+        chars = sum(min(size, settings.CHECK_SECTION_CHARS) + project_chars + len(CHECK_PROMPT) for _, _, size in parts)
+        tokens_in = int(chars / settings.CHECK_CHARS_PER_TOKEN)
+        tokens_out = settings.CHECK_OUTPUT_TOKENS * len(parts)
+        cost = tokens_in * prices[0] + tokens_out * prices[1] if prices else None
+        result[document_id] = {"sections": len(parts), "tokens": tokens_in + tokens_out, "cost": cost}
+    return result
 
 
 def _suggestion(requirements: list[dict]) -> str:
@@ -789,11 +841,11 @@ def _suggestion(requirements: list[dict]) -> str:
     return "complies"
 
 
-def check_section(project_id: int, document: dict, unit: tuple[dict, str], lang: str,
+def check_section(project_id: int, document: dict, node: dict, section: str, project_text: str, lang: str,
                   run: runs.Run | None = None) -> dict:
-    """One call: the section's requirements and whether the project meets them (quotes checked in code)."""
-    n, section = unit
-    project_text, _ = check_source(project_id)
+    """One call: the requirements of one section (`node`, whose own text is `section`) and whether
+    the project's documents (`project_text`) show they are met. Quotes are checked in code."""
+    n = node
     prompt = CHECK_PROMPT.format(title=document["title"], section=" › ".join((library.node(n["id"]) or {}).get("path") or [n["title"]]),
                                  section_text=section, project=project_text or "(no text)",
                                  max_requirements=settings.CHECK_MAX_REQUIREMENTS, language=i18n.language_name(lang))
@@ -818,6 +870,7 @@ def check_section(project_id: int, document: dict, unit: tuple[dict, str], lang:
 
 def save_check(project_id: int, document_id: str, node_id: int, result: dict, source_hash: str,
                run_id: str | None) -> None:
+    """Store (or replace) one section's check; `source_hash` tells later whether it is out of date."""
     with db.app() as con:
         con.execute("INSERT INTO checks (project_id, document_id, node_id, suggestion, requirements, source_hash, run_id,"
                     " checked_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT (project_id, document_id, node_id) DO UPDATE SET"
@@ -828,10 +881,12 @@ def save_check(project_id: int, document_id: str, node_id: int, result: dict, so
 
 
 def checks(project_id: int) -> dict[tuple[str, int], dict]:
-    """(document_id, node_id) → {suggestion, requirements, source_hash, checked_at}."""
+    """(document_id, node_id) → {suggestion, mark (the review mark it suggests, None for missing
+    data), requirements, source_hash, checked_at}."""
     with db.app() as con:
         rows = con.execute("SELECT * FROM checks WHERE project_id=?", (project_id,)).fetchall()
-    return {(r["document_id"], r["node_id"]): {"suggestion": r["suggestion"], "requirements": json.loads(r["requirements"]),
+    return {(r["document_id"], r["node_id"]): {"suggestion": r["suggestion"], "mark": SUGGESTED_MARK.get(r["suggestion"]),
+                                               "requirements": json.loads(r["requirements"]),
                                                "source_hash": r["source_hash"], "checked_at": r["checked_at"]}
             for r in rows}
 
@@ -841,22 +896,24 @@ def check_document(project_id: int, document_id: str, lang: str, run: runs.Run |
     """Check every section of a document's reading list, in parallel; each result is saved as it
     arrives. Stops starting new calls when `over_limit()` says the spending limit is reached."""
     document = library.document(document_id) or {"title": document_id}
-    units = _check_units(project_id, document_id)
-    _, source_hash = check_source(project_id)
-    total, done, skipped, errors = len(units), 0, 0, []
+    parts = _check_parts(document_id, decisions(project_id).get(document_id))
+    project_text, source_hash = check_source(project_id)
+    total, done, skipped, errors = len(parts), 0, 0, []
 
-    def one(unit):
+    def one(part):
         if (run and run.cancelled) or (over_limit and over_limit()):
             return None
-        return check_section(project_id, document, unit, lang, run)
+        node, ids, _ = part
+        return check_section(project_id, document, node, library.nodes_text(ids, settings.CHECK_SECTION_CHARS),
+                             project_text, lang, run)
 
     if run:
         run.emit("progress", done=0, total=total, text=i18n.t("dossier.check_progress", lang, title=document["title"],
                                                               done=0, total=total))
     with ThreadPoolExecutor(settings.TRIAGE_PARALLEL_CALLS) as pool:
-        futures = {pool.submit(one, u): u for u in units}
+        futures = {pool.submit(one, part): part for part in parts}
         for future in as_completed(futures):
-            unit = futures[future]
+            node = futures[future][0]
             try:
                 result = future.result()
             except Exception as error:  # noqa: BLE001 — one section failed: the others are kept
@@ -865,13 +922,13 @@ def check_document(project_id: int, document_id: str, lang: str, run: runs.Run |
             if result is None:
                 skipped += 1
             else:
-                save_check(project_id, document_id, unit[0]["id"], result, source_hash, run.id if run else None)
+                save_check(project_id, document_id, node["id"], result, source_hash, run.id if run else None)
             done += 1
             if run:
                 run.emit("progress", done=done, total=total,
                          text=i18n.t("dossier.check_progress", lang, title=document["title"], done=done, total=total))
-    if units and len(errors) == len(units):
-        raise errors[0]
+    if parts and len(errors) == len(parts):
+        raise errors[0]  # nothing worked (no key, service down): the run fails
     return {"project_id": project_id, "checked": total - skipped, "skipped": skipped}
 
 
@@ -886,10 +943,7 @@ def start_check(project_id: int, document_id: str, lang: str, owner_id: int | No
 
 def active_check(project_id: int) -> str | None:
     """Id of the check run still working on this project, if any."""
-    with db.app() as con:
-        row = con.execute("SELECT id FROM runs WHERE project_id=? AND kind='check' AND status='running'"
-                          " ORDER BY created_at DESC LIMIT 1", (project_id,)).fetchone()
-    return row["id"] if row else None
+    return _active(project_id, "check")
 
 
 # --------------------------------------------------------------------------- reading the dossier
@@ -916,7 +970,6 @@ def view(project_id: int) -> dict:
         sections = [{**n, "review": marks.get((document_id, n["id"]), {"status": "", "note": ""}),
                      "check": found.get((document_id, n["id"]))}
                     for n in library.outline(document_id, settings.TRIAGE_OUTLINE_DEPTH) if n["id"] in chosen]
-        checked = [s["check"] for s in sections if s["check"]]
         call = marks.get((document_id, 0), {}).get("status", "")
         verdict = _effective(d["verdict"], call)
         progress = _progress([s["review"]["status"] for s in sections])
@@ -927,11 +980,7 @@ def view(project_id: int) -> dict:
                                 "corpus_id": doc.get("corpus_id", ""), "verdict": d["verdict"], "call": call,
                                 "reason": d["reason"], "quote": d["quote"], "facts_used": d["facts_used"],
                                 "sections": sections, "progress": progress,
-                                "check": {"sections": len(checked),
-                                          "stale": any(c["source_hash"] != current_hash for c in checked),
-                                          "date": max((c["checked_at"] for c in checked), default="")[:10],
-                                          **{k: sum(1 for c in checked if c["suggestion"] == k)
-                                             for k in ("complies", "action", "missing_data", "not_relevant")}}})
+                                "check": _check_summary(sections, current_hash)})
     for items in groups.values():
         items.sort(key=lambda x: (x["corpus_id"], x["title"]))
     all_facts, all_gaps = facts(project_id), gaps(project_id)
@@ -948,10 +997,20 @@ def view(project_id: int) -> dict:
     }
 
 
+def _check_summary(sections: list[dict], current_hash: str) -> dict:
+    """What a document's card says about its check: {sections checked, stale, date, a count per
+    suggestion, acceptable (sections still to review whose suggestion is a mark)}."""
+    checked = [s["check"] for s in sections if s["check"]]
+    return {"sections": len(checked),
+            "stale": any(c["source_hash"] != current_hash for c in checked),
+            "date": max((c["checked_at"] for c in checked), default="")[:10],
+            "acceptable": sum(1 for s in sections if s["check"] and s["check"]["mark"] and not s["review"]["status"]),
+            **{k: sum(1 for c in checked if c["suggestion"] == k)
+               for k in ("complies", "action", "missing_data", "not_relevant")}}
+
+
 def _anchor(document_id: str) -> str:
     """A short id for a document's element on the page (document ids hold spaces and slashes)."""
-    import hashlib
-
     return "d" + hashlib.sha1(document_id.encode()).hexdigest()[:10]
 
 
@@ -968,21 +1027,42 @@ def _progress(statuses: list[str], add: tuple[dict, dict] | None = None) -> dict
             "percent": round(100 * (total - counts["pending"]) / total) if total else 0}
 
 
+def _effective_verdicts(project_id: int) -> dict[str, str]:
+    """document_id → the verdict that counts (see `_effective`)."""
+    marks = reviews(project_id)
+    return {doc: _effective(d["verdict"], marks.get((doc, 0), {}).get("status", ""))
+            for doc, d in decisions(project_id).items()}
+
+
 def excluded_documents(project_id: int) -> set[str]:
     """Document ids excluded by their own scope or by the user's call (Ask does not search them)."""
-    marks = reviews(project_id)
-    return {doc for doc, d in decisions(project_id).items()
-            if _effective(d["verdict"], marks.get((doc, 0), {}).get("status", "")) == "not_applicable"}
+    return {doc for doc, verdict in _effective_verdicts(project_id).items() if verdict == "not_applicable"}
 
 
-def applicable_documents(project_id: int) -> list[str] | None:
-    """Document ids that apply or are "to check"; None = no analysis yet (search everything)."""
+def summary(project_id: int) -> dict:
+    """{applies, check, not_applicable, sections}: the counts the project list shows, the same as
+    `view`'s but without reading every outline. Sections are those of the documents not excluded
+    that are still in the library."""
     decided = decisions(project_id)
-    if not decided:
-        return None
-    marks = reviews(project_id)
-    return [doc for doc, d in decided.items()
-            if _effective(d["verdict"], marks.get((doc, 0), {}).get("status", "")) in ("applies", "check")]
+    verdicts = _effective_verdicts(project_id)
+    counts = {v: sum(1 for x in verdicts.values() if x == v) for v in VERDICTS}
+    listed = [n for doc, v in verdicts.items() if v != "not_applicable" for n in decided[doc]["sections"]]
+    counts["sections"] = len(library.existing_nodes(listed))
+    return counts
+
+
+def review_findings(v: dict) -> list[tuple[dict, dict]]:
+    """(document, section) of a view's sections the user marked as needing action or wrote a note
+    on, needs action first."""
+    found = [(d, s) for verdict in ("applies", "check") for d in v["documents"][verdict] for s in d["sections"]
+             if s["review"]["status"] == "action" or s["review"]["note"]]
+    return sorted(found, key=lambda x: x[1]["review"]["status"] != "action")
+
+
+def check_issues(v: dict) -> list[tuple[dict, dict, dict]]:
+    """(document, section, requirement) of every requirement the check found not met, in a view."""
+    return [(d, s, q) for verdict in ("applies", "check") for d in v["documents"][verdict] for s in d["sections"]
+            if s["check"] for q in s["check"]["requirements"] if q["status"] == "does_not_comply"]
 
 
 def context(project_id: int, lang: str) -> str:
@@ -1019,16 +1099,14 @@ def context(project_id: int, lang: str) -> str:
         lines += [f"- {d['title']}: " + (f"{d['reason']} Quote: \"{d['quote']}\"" if d["call"] != "not_relevant"
                                          else "the user decided it does not apply.")
                   for d in v["documents"]["not_applicable"]]
-    reviewed = [(d, s) for verdict in ("applies", "check") for d in v["documents"][verdict] for s in d["sections"]
-                if s["review"]["status"] == "action" or s["review"]["note"]]
+    reviewed = review_findings(v)
     if reviewed:  # the user's own findings: needs-action items and notes
         lines.append("The user's review so far (sections marked as needing action, and notes):")
         for d, s in reviewed[:40]:
             note = s["review"]["note"][:200]
             lines.append(f"- {d['title']} › {s['title'][:60]} [{s['id']}]: {s['review']['status'] or 'to review'}"
                          + (f"; note: {note}" if note else ""))
-    issues = [(d, s, q) for verdict in ("applies", "check") for d in v["documents"][verdict] for s in d["sections"]
-              if s["check"] for q in s["check"]["requirements"] if q["status"] == "does_not_comply"]
+    issues = check_issues(v)
     if issues:  # findings of the automatic check (suggestions, not yet confirmed by the user)
         lines.append("Automatic check: requirements the project's documents seem not to meet (unconfirmed):")
         lines += [f"- {d['title']} › {s['title'][:60]} [{s['id']}]: {q['requirement']} ({q['explanation'][:160]})"
@@ -1105,16 +1183,26 @@ def load_demo(owner_id: int | None, session_id: str | None, lang: str = settings
     return project_id
 
 
+def _demo_sections(project_id: int) -> Callable[[str], dict[str, int]]:
+    """For the demo loaders: document_id → {section title: node id} of its reading list ({} when
+    the document is not in the dossier), each document's outline read once."""
+    decided, cache = decisions(project_id), {}
+
+    def titles(document_id: str) -> dict[str, int]:
+        if document_id not in cache:
+            listed = set((decided.get(document_id) or {}).get("sections", []))
+            cache[document_id] = {n["title"]: n["id"] for n in library.outline(document_id, settings.TRIAGE_OUTLINE_DEPTH)
+                                  if n["id"] in listed} if document_id in decided else {}
+        return cache[document_id]
+    return titles
+
+
 def _load_demo_checks(project_id: int, items: list[dict], lang: str) -> None:
     """The demo's stored compliance checks (sections found by title), in `lang` when available."""
     _, source_hash = check_source(project_id)
+    titles = _demo_sections(project_id)
     for item in items:
-        decision = decisions(project_id).get(item["document_id"])
-        if decision is None:
-            continue
-        titles = {n["title"]: n["id"] for n in library.outline(item["document_id"], settings.TRIAGE_OUTLINE_DEPTH)
-                  if n["id"] in decision["sections"]}
-        node_id = titles.get(item["section"])
+        node_id = titles(item["document_id"]).get(item["section"])
         result = item["result"].get(lang) or item["result"].get(settings.DEFAULT_LANGUAGE)
         if node_id is not None and result:
             save_check(project_id, item["document_id"], node_id, result, source_hash, None)
@@ -1122,18 +1210,12 @@ def _load_demo_checks(project_id: int, items: list[dict], lang: str) -> None:
 
 def _load_demo_reviews(project_id: int, items: list[dict], lang: str) -> None:
     """The demo's example review: sections found by title (skipped when the library changed)."""
+    titles = _demo_sections(project_id)
     for item in items:
-        decision = decisions(project_id).get(item["document_id"])
-        if decision is None:
+        node_id = titles(item["document_id"]).get(item["section"]) if item.get("section") else 0
+        if node_id is None:
             continue
-        node_id = 0
-        if item.get("section"):
-            titles = {n["title"]: n["id"] for n in library.outline(item["document_id"], settings.TRIAGE_OUTLINE_DEPTH)
-                      if n["id"] in decision["sections"]}
-            node_id = titles.get(item["section"], -1)
-            if node_id == -1:
-                continue
         try:
             set_review(project_id, item["document_id"], node_id, item["status"], _pick(item.get("note", ""), lang))
-        except ValueError:
+        except ValueError:  # e.g. the document left the dossier
             continue

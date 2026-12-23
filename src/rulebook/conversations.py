@@ -31,7 +31,7 @@ TITLE_LENGTH = 80
 MAX_PROJECT_FILES = 10  # Files in the project input of one conversation.
 MAX_NOTES_CHARS = 20_000  # Longest project notes.
 MAX_FILE_NAME = 120
-_CITATION = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
+CITATION = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
 
 
 def _now() -> str:
@@ -43,7 +43,7 @@ def _now() -> str:
 def citation_numbers(text: str) -> list[int]:
     """The passage numbers cited in `text` ("[1]", "[2, 5]"), each once, in order of appearance."""
     numbers: list[int] = []
-    for match in _CITATION.finditer(text or ""):
+    for match in CITATION.finditer(text or ""):
         for number in map(int, re.findall(r"\d+", match.group(1))):
             if number not in numbers:
                 numbers.append(number)
@@ -243,16 +243,21 @@ def get(conversation_id: int) -> dict | None:
 
 
 def list_for(owner_id: int | None, session_id: str | None) -> list[dict]:
-    """A visitor's conversations, last changed first, with message count and cost."""
+    """A visitor's conversations, last changed first, for the history list: id, title, project_id,
+    updated_at, n_messages, cost and document_title (None without a work product). The workspace
+    itself (files, sources) is not read."""
     where, param = ("c.owner_id=?", owner_id) if owner_id is not None else ("c.owner_id IS NULL AND c.session_id=?", session_id)
     with db.app() as con:
         rows = con.execute(
-            f"SELECT c.*, (SELECT COUNT(*) FROM messages m WHERE m.conversation_id=c.id) AS n_messages,"
-            f" (SELECT SUM(cost) FROM ledger l WHERE l.conversation_id=c.id) AS cost"
+            f"SELECT c.id, c.title, c.project_id, c.updated_at,"
+            f" (SELECT COUNT(*) FROM messages m WHERE m.conversation_id=c.id) AS n_messages,"
+            f" (SELECT SUM(cost) FROM ledger l WHERE l.conversation_id=c.id) AS cost,"
+            f" CASE WHEN COALESCE(json_extract(c.workspace, '$.document'), '') != ''"
+            f"      THEN COALESCE(json_extract(c.workspace, '$.document_title'), '') END AS document_title"
             f" FROM conversations c WHERE {where} ORDER BY c.updated_at DESC",
             (param,),
         ).fetchall()
-    return [_row(r) for r in rows]
+    return [dict(r) for r in rows]
 
 
 def messages(conversation_id: int) -> list[dict]:
@@ -303,14 +308,6 @@ def save_settings(conversation_id: int, values: dict) -> None:
                     (json.dumps(values), _now(), conversation_id))
 
 
-def save_workspace(conversation_id: int, workspace: Workspace) -> None:
-    """Replace the whole workspace. Only for a workspace nobody else can be changing; pages and
-    the agent use update_workspace()."""
-    with db.app() as con:
-        con.execute("UPDATE conversations SET workspace=?, updated_at=? WHERE id=?",
-                    (workspace.to_json(), _now(), conversation_id))
-
-
 def update_workspace(conversation_id: int, change: Callable[[Workspace], object]):
     """Read the workspace, apply `change(workspace)` and save it, in one write transaction, so
     a change made meanwhile by someone else (an answer finishing, an upload in another tab) is
@@ -325,11 +322,6 @@ def update_workspace(conversation_id: int, change: Callable[[Workspace], object]
         con.execute("UPDATE conversations SET workspace=?, updated_at=? WHERE id=?",
                     (workspace.to_json(), _now(), conversation_id))
         return result
-
-
-def rename(conversation_id: int, title: str) -> None:
-    with db.app() as con:
-        con.execute("UPDATE conversations SET title=? WHERE id=?", (title.strip()[:TITLE_LENGTH], conversation_id))
 
 
 def delete(conversation_id: int) -> None:

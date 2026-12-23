@@ -11,7 +11,7 @@
 <div class="doccard hist-row" id="conv-{{ c.id }}">
 <div>
 <a href="/c/{{ c.id }}"><strong>{{ c.title or t('history.untitled') }}</strong></a>
-<div class="note">{{ c.updated_at[:16] | replace('T', ' ') }} · {{ t('history.messages', count=c.n_messages) }} · {{ usd(c.cost or 0) }}{% if c.project_id %} · <a href="/p/{{ c.project_id }}">{{ t('history.project') }}</a>{% endif %}{% if c.workspace.document %} · {{ t('history.work_product', title=c.workspace.document_title) }}{% endif %}</div>
+<div class="note">{{ c.updated_at[:16] | replace('T', ' ') }} · {{ t('history.messages', count=c.n_messages) }} · {{ usd(c.cost or 0) }}{% if c.project_id %} · <a href="/p/{{ c.project_id }}">{{ t('history.project') }}</a>{% endif %}{% if c.document_title is not none %} · {{ t('history.work_product', title=c.document_title) }}{% endif %}</div>
 </div>
 <div class="row">
 <a class="btn" href="/c/{{ c.id }}">{{ t('common.open') }}</a>
@@ -21,7 +21,7 @@
 <a role="menuitem" href="/c/{{ c.id }}/export.pdf">PDF</a>
 <a role="menuitem" href="/c/{{ c.id }}/export.csv">CSV</a>
 <a role="menuitem" href="/c/{{ c.id }}/export.json">JSON</a>
-{% if c.workspace.document %}<a role="menuitem" href="/c/{{ c.id }}/document.pdf">{{ t('history.work_product_pdf') }}</a>{% endif %}
+{% if c.document_title is not none %}<a role="menuitem" href="/c/{{ c.id }}/document.pdf">{{ t('history.work_product_pdf') }}</a>{% endif %}
 </div></details>
 <button class="btn" hx-post="/c/{{ c.id }}/delete" hx-target="#conv-{{ c.id }}" hx-swap="outerHTML"
         hx-confirm="{{ t('history.confirm_delete', title=c.title or t('history.untitled')) }}">{{ t('common.delete') }}</button>

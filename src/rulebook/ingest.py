@@ -48,7 +48,7 @@ from pathlib import Path
 import numpy as np
 import pymupdf
 
-from rulebook import costs, db, llm, settings
+from rulebook import costs, db, library, llm, settings
 
 Progress = Callable[[int, int, str], None]  # (done, total, text)
 
@@ -593,7 +593,7 @@ def sync(rebuild: bool = False, progress: Progress | None = None) -> dict:
                 empty.append(document_id)
     if progress:
         progress(len(files), len(files), "")
-    _forget_caches()
+    library.forget_caches()
     return {"parsed": parsed, "unchanged": unchanged, "removed": removed, "failed": failed, "empty": empty}
 
 
@@ -606,12 +606,6 @@ def compact() -> None:
         with db.library() as con:
             con.execute("VACUUM")
             con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-
-
-def _forget_caches() -> None:
-    from rulebook import library
-
-    library.forget_caches()
 
 
 # --------------------------------------------------------------------------- embeddings (paid)
@@ -651,5 +645,5 @@ def embed_missing(progress: Progress | None = None, run_id: str | None = None, b
         done += len(rows)
         if progress:
             progress(done, len(todo), "")
-    _forget_caches()
+    library.forget_caches()
     return {"embedded": done, "cost": cost}

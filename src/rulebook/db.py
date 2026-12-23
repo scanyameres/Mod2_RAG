@@ -220,12 +220,15 @@ CREATE TABLE IF NOT EXISTS ledger (           -- every paid model or embedding r
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ledger_owner ON ledger(owner_id);
+CREATE INDEX IF NOT EXISTS ledger_session ON ledger(session_id);         -- anonymous visitors' spending
+CREATE INDEX IF NOT EXISTS ledger_conversation ON ledger(conversation_id);  -- costs per conversation
 CREATE TABLE IF NOT EXISTS app_settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL             -- JSON
 );
--- At most one running answer per conversation and one running analysis per project
--- (runs.start raises runs.Busy): two at once would overwrite each other's results.
+-- At most one running answer per conversation, one analysis and one check per project, and one
+-- library job (parse or embed) at all (runs.start raises runs.Busy): two at once would overwrite
+-- each other's results.
 -- Ids of deleted projects and conversations may be given again (SQLite reuses the highest id):
 -- unlink their runs and ledger rows, so a new project never shows an old one's analysis.
 CREATE TRIGGER IF NOT EXISTS project_deleted AFTER DELETE ON projects BEGIN
@@ -242,6 +245,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS one_running_analysis ON runs(project_id)
     WHERE status = 'running' AND kind = 'analyse' AND project_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS one_running_check ON runs(project_id)
     WHERE status = 'running' AND kind = 'check' AND project_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS one_running_library_job ON runs(status)
+    WHERE status = 'running' AND kind IN ('ingest', 'embed');
 CREATE TABLE IF NOT EXISTS secrets (          -- made by the app itself (e.g. the cookie key)
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL

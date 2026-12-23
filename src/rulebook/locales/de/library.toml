@@ -58,6 +58,7 @@ parsing = "Die Dokumente werden eingelesen …"
 embedding = "Die Embeddings der Textstellen werden berechnet …"
 bad_corpus = "Wählen Sie eines der Korpora."
 not_pdf = "Es können nur PDF-Dateien hinzugefügt werden."
+busy = "Die Bibliothek wird bereits aktualisiert. Warten Sie, bis dieser Vorgang endet."
 too_big = "Die Datei ist größer als {mb} MB."
 
 search_label = "In der Bibliothek suchen"

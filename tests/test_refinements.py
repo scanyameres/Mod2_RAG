@@ -1,14 +1,17 @@
 """Refinements: safe Markdown, project editing, free library search, accounts, housekeeping,
 the cookie key, price estimates."""
 
+import threading
 from datetime import datetime, timedelta, timezone
 
 import pymupdf
+import pytest
 from fastapi.testclient import TestClient
 
-from rulebook import config, costs, db, dossier, housekeeping, library, users
+from rulebook import config, costs, db, dossier, housekeeping, library, runs, users
 from rulebook.web import routes_ask
 from rulebook.web.app import app
+from rulebook.web.common import attachment
 
 
 def _pdf(text: str = "") -> bytes:
@@ -262,3 +265,23 @@ def test_a_new_project_never_inherits_a_deleted_ones_runs():
     second = dossier.create_project(None, "s1", "New", "brief", "es/ct/terrassa")
     assert second == first  # SQLite gave the id again…
     assert dossier.last_run(second) is None  # …but not the old analysis
+
+
+def test_download_names_keep_utf8_and_an_ascii_fallback():
+    header = attachment("Edifici d'oficines, Terrassa.pdf")["Content-Disposition"]
+    assert 'filename="Edifici_d_oficines__Terrassa.pdf"' in header
+    assert "filename*=UTF-8''Edifici%20d%27oficines%2C%20Terrassa.pdf" in header
+
+
+def test_one_library_job_at_a_time():
+    release = threading.Event()
+    first = runs.start("ingest", lambda run: release.wait(5))
+    try:
+        with pytest.raises(runs.Busy):
+            runs.start("embed", lambda run: None)
+    finally:
+        release.set()
+    for _ in range(100):
+        if runs.is_finished(first):
+            break
+        threading.Event().wait(0.05)

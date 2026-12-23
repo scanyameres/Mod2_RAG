@@ -306,7 +306,7 @@ def test_source_viewer(lib):
     hit = library.search("mesetas", ["national"])[0][0]
     fragment = client.get(f"/source/{hit.passage_id}")
     assert fragment.status_code == 200 and "<html" not in fragment.text
-    assert f"/library/file/national/Rampas.pdf#page=3" in fragment.text and "?download=1" in fragment.text
+    assert "/library/file/national/Rampas.pdf#page=3" in fragment.text and "?download=1" in fragment.text
     assert f"3.png?passage={hit.passage_id}" in fragment.text and "Mesetas" in fragment.text
     full = client.get(f"/source/{hit.passage_id}?full=1")
     assert "<html" in full.text and "Mesetas" in full.text
@@ -415,3 +415,10 @@ def test_own_parts_leave_out_listed_subsections(lib):
     assert child["id"] not in both[parent["id"]]["nodes"] and child["id"] in alone[parent["id"]]["nodes"]
     assert both[parent["id"]]["chars"] + both[child["id"]]["chars"] <= alone[parent["id"]]["chars"] + 1
     assert library.nodes_text(both[child["id"]]["nodes"])
+    assert library.existing_nodes([parent["id"], child["id"], 10**9]) == {parent["id"], child["id"]}
+
+
+def test_passages_in_one_query_keep_the_order(lib):
+    ids = library.section_text(library.outline(library.documents()[0]["id"], 1)[0]["id"])["passage_ids"][:3]
+    assert [p["passage_id"] for p in library.passages(list(reversed(ids)) + [10**9])] == list(reversed(ids))
+    assert library.passages(ids[:1])[0] == library.passage(ids[0])

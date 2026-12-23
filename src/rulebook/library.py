@@ -134,6 +134,17 @@ def outline(document_id: str, max_depth: int = 2) -> list[dict]:
     return [dict(r) for r in rows]
 
 
+def existing_nodes(node_ids: list[int]) -> set[int]:
+    """Those of the node ids still in the library (ids are never reused, so a rebuild drops some)."""
+    found: set[int] = set()
+    with db.library() as con:
+        for start in range(0, len(node_ids), 500):  # SQLite caps the number of parameters
+            chunk = node_ids[start:start + 500]
+            found.update(r[0] for r in con.execute(f"SELECT id FROM nodes WHERE id IN ({','.join('?' * len(chunk))})",
+                                                    chunk))
+    return found
+
+
 def node(node_id: int) -> dict | None:
     """A node with its document_id and path (titles from the root to the node)."""
     with db.library() as con:
@@ -376,7 +387,9 @@ def _vector(query: str, corpus_ids: list[str], document_ids: list[str] | None, l
     vectors = _vectors.load()
     if not len(vectors.ids):
         return [], []
-    allowed = {d["id"] for d in documents(corpus_ids)}
+    with db.library() as con:  # ids only: documents() also counts every document's passages
+        allowed = {r[0] for r in con.execute(
+            f"SELECT id FROM documents WHERE corpus_id IN ({','.join('?' * len(corpus_ids))})", list(corpus_ids))}
     if document_ids is not None:
         allowed &= set(document_ids)
     mask = np.isin(vectors.documents, list(allowed))
@@ -436,6 +449,18 @@ def passage(passage_id: int) -> dict | None:
     hit = Hit(r["id"], r["document_id"], r["corpus_id"], r["file_name"], r["title"], r["section"], r["page"],
               r["kind"], r["text"], 0.0)
     return asdict(hit) | {"node_id": r["node_id"]}
+
+
+def passages(passage_ids: list[int]) -> list[dict]:
+    """Several passages (as `passage` gives them) in one query, in the order of the ids; ids not found are left out."""
+    if not passage_ids:
+        return []
+    with db.library() as con:
+        rows = {r["id"]: r for r in con.execute(
+            _PASSAGE_SQL + f" WHERE p.id IN ({','.join('?' * len(passage_ids))})", list(passage_ids))}
+    return [asdict(Hit(r["id"], r["document_id"], r["corpus_id"], r["file_name"], r["title"], r["section"], r["page"],
+                       r["kind"], r["text"], 0.0)) | {"node_id": r["node_id"]}
+            for pid in passage_ids if (r := rows.get(pid)) is not None]
 
 
 def has_embeddings() -> bool:

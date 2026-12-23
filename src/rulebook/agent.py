@@ -314,10 +314,7 @@ class Answer:
         if not section or not section.get("node"):
             return prompts.UNKNOWN_SECTION.format(node_id=node_id), [], self.t("ask.step_unknown_section")
         found, size = [], 0
-        for passage_id in section.get("passage_ids", []):
-            passage = library.passage(passage_id)
-            if passage is None:
-                continue
+        for passage in library.passages(section.get("passage_ids", [])):
             size += len(passage["text"])
             if size > settings.MAX_SECTION_CHARS:
                 break
@@ -456,7 +453,7 @@ class Answer:
 
     def run_loop(self) -> dict:
         """Ask the model until it answers; returns {"text", "stopped", "blocked", "reason"}."""
-        use_guard = load_app_settings()["guard"]
+        use_guard = self.use_guard = load_app_settings()["guard"]  # stored with the answer, as used
         verdict: Future | None = _guard_pool.submit(guard.check, self.question, self.history, self.lang) if use_guard else None
         gate = {"open": verdict is None, "held": []}
 
@@ -531,8 +528,9 @@ class Answer:
 def answer(run: runs.Run, conversation_id: int, question_id: int, lang: str) -> dict:
     """Work function of an answer run (see the module docstring). Returns the done payload."""
     conversation = conversations.get(conversation_id)
-    earlier = [m for m in conversations.messages(conversation_id) if m["id"] < question_id]
-    question = next(m["content"] for m in conversations.messages(conversation_id) if m["id"] == question_id)
+    stored = conversations.messages(conversation_id)
+    earlier = [m for m in stored if m["id"] < question_id]
+    question = next(m["content"] for m in stored if m["id"] == question_id)
     history = [{"role": m["role"], "content": m["content"]} for m in conversations.answered(earlier)]
     state = Answer(run, conversation, question, history, lang)
     try:
@@ -557,7 +555,7 @@ def answer(run: runs.Run, conversation_id: int, question_id: int, lang: str) -> 
             current.diagrams = state.workspace.diagrams
     conversations.update_workspace(conversation_id, merge)
 
-    used = {**state.settings, "guard": load_app_settings()["guard"], "lang": lang}
+    used = {**state.settings, "guard": state.use_guard, "lang": lang}
     if result["stopped"]:
         used["stopped"] = True
     if result.get("limit"):

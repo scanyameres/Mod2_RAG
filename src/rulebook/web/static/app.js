@@ -8,7 +8,7 @@
     const source = new EventSource(`/runs/${encodeURIComponent(runId)}/events`);
     // The server's failure event is called "failed" (an EventSource fires its own "error" on every
     // dropped connection, after which it reconnects by itself); handlers still use on.error.
-    const types = ["status", "stage", "tool_call", "tool_result", "delta", "usage", "progress", "blocked", "decision", "item", "failed", "done", "end"];
+    const types = ["status", "stage", "tool_call", "tool_result", "delta", "usage", "progress", "blocked", "decision", "failed", "done", "end"];
     for (const type of types) {
       source.addEventListener(type, (e) => {
         let data = {};

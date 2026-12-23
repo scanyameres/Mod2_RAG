@@ -48,15 +48,11 @@ def blocks(project_id: int, lang: str) -> list[tuple[str, str]]:
     if r["total"]:
         out.append(("h2", t("dossier.step3_title")))
         out.append(("p", t("dossier.report_review", reviewed=r["reviewed"], total=r["total"], action=r["action"])))
-        noted = [(d, s) for verdict in ("applies", "check") for d in v["documents"][verdict] for s in d["sections"]
-                 if s["review"]["status"] == "action" or s["review"]["note"]]
-        noted.sort(key=lambda x: x[1]["review"]["status"] != "action")  # needs action first
-        for d, s in noted:
+        for d, s in dossier.review_findings(v):  # needs action first
             status = t(f"dossier.s_{s['review']['status'] or 'pending'}")
             out.append(("li", f"{d['title']} › {s['title']} (p. {s['page_start']})"))
             out.append(("sub", t("dossier.report_mark", status=status, note=s["review"]["note"] or "–")))
-    issues = [(d, s, q) for verdict in ("applies", "check") for d in v["documents"][verdict] for s in d["sections"]
-              if s["check"] for q in s["check"]["requirements"] if q["status"] == "does_not_comply"]
+    issues = dossier.check_issues(v)
     if issues:
         out.append(("h2", t("dossier.report_check_issues", count=len(issues))))
         for d, s, q in issues:

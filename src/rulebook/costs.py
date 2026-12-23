@@ -59,7 +59,7 @@ def cached_price(model: str) -> tuple[float, float] | None:
 
 def answer_estimate(model: str) -> float | None:
     """Rough cost of a typical answer with this model, from prices already fetched (never waits)."""
-    p = _cache["prices"].get(model)
+    p = cached_price(model)
     if not p:
         return None
     return TYPICAL_ANSWER_TOKENS[0] * p[0] + TYPICAL_ANSWER_TOKENS[1] * p[1]

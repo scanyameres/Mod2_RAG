@@ -86,7 +86,7 @@ def login(request: Request, username: str = Form(...), password: str = Form(...)
     user = users.authenticate(username, password)
     if not user:
         return render(request, "login.html", back=back, error="auth.wrong", tab="login", status_code=401)
-    _adopt_session_work(visitor.session_id, user["id"])
+    users.adopt_session(visitor.session_id, user["id"])
     visitor.user, visitor.changed = users.get(user["id"]), True
     return RedirectResponse(_local(back), status_code=303)
 
@@ -99,9 +99,8 @@ def register(request: Request, username: str = Form(...), password: str = Form(.
         user_id = users.create(username, password, name)
     except users.AccountError as error:
         return render(request, "login.html", back=back, error=str(error), tab="register", status_code=400)
-    _adopt_session_work(visitor.session_id, user_id)
+    users.adopt_session(visitor.session_id, user_id)
     visitor.user, visitor.changed = users.get(user_id), True
-    backup.changed()
     return RedirectResponse(_local(back), status_code=303)
 
 
@@ -136,18 +135,7 @@ def change_password(request: Request, current: str = Form(...), password: str = 
     except users.AccountError as error:
         return render(request, "account.html", error=str(error), saved=False, status_code=400)
     visitor.user, visitor.changed = users.get(visitor.user_id), True  # this browser stays logged in
-    backup.changed()
     return RedirectResponse("/account?saved=1", status_code=303)
-
-
-def _adopt_session_work(session_id: str, user_id: int) -> None:
-    """Work done before logging in (projects, conversations, costs) moves to the account."""
-    from rulebook import db
-
-    with db.app() as con:
-        for table in ("projects", "conversations", "ledger", "runs"):
-            con.execute(f"UPDATE {table} SET owner_id=?, session_id=NULL WHERE session_id=? AND owner_id IS NULL",
-                        (user_id, session_id))
 
 
 # --- Runs: follow a run's events (Server-Sent Events, resumable) ---
@@ -165,17 +153,18 @@ async def run_events(run_id: str, request: Request, after: int = 0):
         last = 0
 
     async def stream():
+        # The database calls run in a worker thread, so a follower never blocks the event loop.
         nonlocal last
         idle = 0.0
         while True:
-            batch = runs.events(run_id, last)
+            batch = await asyncio.to_thread(runs.events, run_id, last)
             for event in batch:
                 last = event["seq"]
                 yield f"id: {last}\nevent: {event['type']}\ndata: {json.dumps(event['payload'], ensure_ascii=False)}\n\n"
                 if event["type"] in ("done", "failed"):
                     return
             if not batch:
-                if runs.is_finished(run_id) and not runs.events(run_id, last):
+                if await asyncio.to_thread(lambda: runs.is_finished(run_id) and not runs.events(run_id, last)):
                     yield "event: end\ndata: {}\n\n"
                     return
                 idle += 0.15

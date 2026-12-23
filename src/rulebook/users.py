@@ -124,3 +124,11 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+def adopt_session(session_id: str, user_id: int) -> None:
+    """Work done before logging in or registering (projects, conversations, runs, costs) moves to the account."""
+    with db.app() as con:
+        for table in ("projects", "conversations", "ledger", "runs"):
+            con.execute(f"UPDATE {table} SET owner_id=?, session_id=NULL WHERE session_id=? AND owner_id IS NULL",
+                        (user_id, session_id))

@@ -20,13 +20,13 @@
 Logic lives in dossier.py and dossier_report.py; this module only checks access and draws.
 """
 
-from urllib.parse import quote, urlencode
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 
 from rulebook import dossier, dossier_report, runs, settings
-from rulebook.web.common import Visitor, read_visitor, render
+from rulebook.web.common import Visitor, attachment, read_visitor, render
 
 router = APIRouter()
 
@@ -70,7 +70,7 @@ def _redirect(request: Request, url: str) -> Response:
 def projects_page(request: Request, error: str = ""):
     visitor = read_visitor(request)
     rows = dossier.projects_for(visitor.user_id, visitor.session_id)
-    return render(request, "projects.html", projects=[{**r, "counts": dossier.view(r["id"])["counts"]} for r in rows],
+    return render(request, "projects.html", projects=[{**r, "counts": dossier.summary(r["id"])} for r in rows],
                   jurisdictions=dossier.jurisdictions(visitor.lang), demo=dossier.demo_available(), error=error,
                   extensions=", ".join(settings.ALLOWED_EXTENSIONS), max_mb=settings.MAX_UPLOAD_MB)
 
@@ -120,7 +120,7 @@ def open_demo(request: Request):
 
 def _check_context(project_id: int, documents: list[dict]) -> dict:
     """What the cards need to offer the automatic check: estimates, whether one runs, whether there is text."""
-    return {"estimates": {d["id"]: dossier.check_estimate(project_id, d["id"]) for d in documents},
+    return {"estimates": dossier.check_estimates(project_id, [d["id"] for d in documents]),
             "busy": bool(dossier.active_check(project_id) or dossier.active_run(project_id)),
             "has_source": bool(dossier.check_source(project_id)[0].strip())}
 
@@ -193,31 +193,19 @@ def save_fact(request: Request, project_id: int, key: str, value: str = Form("")
 @router.post("/p/{project_id}/review")
 def review(request: Request, project_id: int, document_id: str = Form(...), node: str = Form(...),
            status: str | None = Form(None), note: str | None = Form(None)):
-    """Mark one section (node = its id), every section still to review (node = "rest") or the
-    document itself (node = 0: the user's call). Clicking a section's current mark again clears it."""
+    """Mark one section (node = its id; its current mark again clears it), every section still to
+    review (node = "rest"), the check's suggestions (node = "accept") or the document itself
+    (node = 0: the user's call). With only a note, the note is saved."""
     visitor, _ = _own_project(request, project_id)
     try:
-        if node == "accept":  # the check's suggestions, for the sections still to review
-            marks = dossier.reviews(project_id)
-            target = {"complies": "complies", "action": "action", "not_relevant": "not_relevant"}
-            for (doc, node_id), c in dossier.checks(project_id).items():
-                if (doc == document_id and c["suggestion"] in target
-                        and not marks.get((doc, node_id), {}).get("status")
-                        and node_id in (dossier.decisions(project_id).get(doc) or {}).get("sections", [])):
-                    dossier.set_review(project_id, doc, node_id, target[c["suggestion"]])
+        if node == "accept":
+            dossier.accept_suggestions(project_id, document_id)
         elif node == "rest":
-            if status not in dossier.SECTION_STATUSES:
-                raise ValueError(status)
-            marks = dossier.reviews(project_id)
-            for node_id in (dossier.decisions(project_id).get(document_id) or {}).get("sections", []):
-                if not marks.get((document_id, node_id), {}).get("status"):
-                    dossier.set_review(project_id, document_id, node_id, status)
+            dossier.mark_rest(project_id, document_id, status or "")
+        elif int(node) and status is not None:
+            dossier.toggle_review(project_id, document_id, int(node), status)
         else:
-            node_id = int(node)
-            if node_id and status is not None:
-                current = dossier.reviews(project_id).get((document_id, node_id), {}).get("status", "")
-                status = "" if status == current else status
-            dossier.set_review(project_id, document_id, node_id, status, note)
+            dossier.set_review(project_id, document_id, int(node), status, note)
     except ValueError:
         raise HTTPException(400, visitor.t("common.not_found")) from None
     v = dossier.view(project_id)
@@ -244,25 +232,18 @@ def report_page(request: Request, project_id: int):
     return render(request, "project_report.html", p=row, blocks=dossier_report.blocks(project_id, visitor.lang))
 
 
-def _attachment(row: dict, ext: str) -> dict:
-    """A download header that works for any name: ASCII fallback plus the UTF-8 name (RFC 6266)."""
-    ascii_name = "".join(c if c.isascii() and c.isalnum() else "_" for c in row["name"]).strip("_") or "report"
-    return {"Content-Disposition": f"attachment; filename=\"{ascii_name}.{ext}\"; "
-                                   f"filename*=UTF-8''{quote(row['name'] + '.' + ext)}"}
-
-
 @router.get("/p/{project_id}/report.md")
 def report_markdown(request: Request, project_id: int):
     visitor, row = _own_project(request, project_id)
     return PlainTextResponse(dossier_report.markdown(project_id, visitor.lang), media_type="text/markdown; charset=utf-8",
-                             headers=_attachment(row, "md"))
+                             headers=attachment(f"{row['name']}.md"))
 
 
 @router.get("/p/{project_id}/report.pdf")
 def report_pdf(request: Request, project_id: int):
     visitor, row = _own_project(request, project_id)
     return Response(dossier_report.pdf(project_id, visitor.lang), media_type="application/pdf",
-                    headers=_attachment(row, "pdf"))
+                    headers=attachment(f"{row['name']}.pdf"))
 
 
 # --- Editing and deleting a project ---

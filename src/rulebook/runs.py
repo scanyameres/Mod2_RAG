@@ -16,18 +16,20 @@ so a streamed answer writes a few events per second, not one per token.
 
 Event types used by the app (payload in brackets):
 - status [text]           a step started ("Searching …"); shown in the status line
-- stage [stage]           flow-diagram stage: you | guard | model | knowledge | tools | answer
+- stage [stage]           flow-diagram stage (flow.STAGES): you | guard | model | search | tools | answer
 - tool_call [tool, text]  / tool_result [tool, text, sources]
 - delta [text]            more answer text
 - usage [model, input_tokens, output_tokens, cost]
 - progress [done, total, text]
+- decision [document_id, title, verdict]   the triage decided one document
 - blocked [text]          the guard refused the question
 - failed [code, text]      code: no_key | timeout | rate_limit | provider | restarted | failed;
                           the page shows the translated text of the code (detail only in the log)
 - done [...]
 
-At most one answer runs per conversation and one analysis per project at a time (unique
-indexes in db.py): `start` raises `Busy` otherwise, atomically.
+At most one answer runs per conversation, one analysis and one check per project, and one
+library job (parse or embed) at a time (unique indexes in db.py): `start` raises `Busy`
+otherwise, atomically.
 """
 
 import json
