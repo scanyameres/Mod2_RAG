@@ -13,7 +13,7 @@
 </head>
 <body>
 <header class="top">
-<b><a href="/" style="color:#fff;text-decoration:none">Rulebook</a></b>
+<b><a href="/">Rulebook</a></b>
 <nav aria-label="{{ t('common.nav_label') }}">
 {% set here = request.url.path %}
 <a href="/ask" {% if here.startswith('/ask') or here.startswith('/c/') %}aria-current="page"{% endif %}>{{ t('common.nav_ask') }}</a>
@@ -28,7 +28,7 @@
 </div>
 <div class="acct">
 {% if visitor.user %}
-<a href="/account" title="{{ t('auth.account') }}: {{ visitor.user.username }}" style="color:#fff">{{ visitor.user.name }}</a>
+<a href="/account" title="{{ t('auth.account') }}: {{ visitor.user.username }}">{{ visitor.user.name }}</a>
 <form method="post" action="/logout" style="margin:0"><button>{{ t('common.logout') }}</button></form>
 {% else %}
 <a href="/login?back={{ request.url.path | urlencode }}">{{ t('common.login') }}</a>

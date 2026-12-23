@@ -15,6 +15,9 @@ from datetime import date
 from rulebook import dossier, i18n, settings
 
 
+_MARK = {"complies": " ✓", "action": " !", "not_relevant": " –"}  # a section's review in the lists
+
+
 def blocks(project_id: int, lang: str) -> list[tuple[str, str]]:
     """The report as (kind, text) blocks, in `lang` (facts and reasons as stored)."""
     t = lambda key, **kw: i18n.t(key, lang, **kw)  # noqa: E731
@@ -39,12 +42,27 @@ def blocks(project_id: int, lang: str) -> list[tuple[str, str]]:
             out.append(("li", f"{d['title']}: {d['reason']}"))
             if d["sections"]:
                 out.append(("sub", t("dossier.report_sections") + " "
-                            + "; ".join(f"{s['title']} (p. {s['page_start']})" for s in d["sections"])))
+                            + "; ".join(f"{s['title']} (p. {s['page_start']}){_MARK.get(s['review']['status'], '')}"
+                                        for s in d["sections"])))
+    r = v["review"]
+    if r["total"]:
+        out.append(("h2", t("dossier.step3_title")))
+        out.append(("p", t("dossier.report_review", reviewed=r["reviewed"], total=r["total"], action=r["action"])))
+        noted = [(d, s) for verdict in ("applies", "check") for d in v["documents"][verdict] for s in d["sections"]
+                 if s["review"]["status"] == "action" or s["review"]["note"]]
+        noted.sort(key=lambda x: x[1]["review"]["status"] != "action")  # needs action first
+        for d, s in noted:
+            status = t(f"dossier.s_{s['review']['status'] or 'pending'}")
+            out.append(("li", f"{d['title']} › {s['title']} (p. {s['page_start']})"))
+            out.append(("sub", t("dossier.report_mark", status=status, note=s["review"]["note"] or "–")))
     if v["documents"]["not_applicable"]:
         out.append(("h2", t("dossier.report_excluded", count=v["counts"]["not_applicable"])))
         for d in v["documents"]["not_applicable"]:
-            out.append(("li", f"{d['title']}: {d['reason']}"))
-            out.append(("sub", f"“{d['quote']}”"))
+            if d["call"] == "not_relevant":
+                out.append(("li", f"{d['title']}: {t('dossier.call_not')}"))
+            else:
+                out.append(("li", f"{d['title']}: {d['reason']}"))
+                out.append(("sub", f"“{d['quote']}”"))
     if v["gaps"]:
         out.append(("h2", t("dossier.report_gaps", count=len(v["gaps"]))))
         out += [("li", f"{g['topic']}: {g['regulation']}") for g in v["gaps"]]

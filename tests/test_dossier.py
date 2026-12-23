@@ -272,3 +272,76 @@ def test_demo_button_for_new_visitors(client, tmp_path, monkeypatch):
     assert "/projects/demo" in client.get("/projects").text
     r = client.post("/projects/demo")
     assert r.status_code == 200 and "Demo" in r.text
+
+
+# --- The user's review ---
+
+def test_review_marks_sections_and_counts_progress(analysed):
+    dossier.set_review(analysed, "cte/SI.pdf", 11, "complies", "Sectors drawn on plan A-101.")
+    dossier.set_review(analysed, "cte/SI.pdf", 12, "action")
+    v = dossier.view(analysed)
+    si = next(d for d in v["documents"]["applies"] if d["id"] == "cte/SI.pdf")
+    assert si["progress"] == {"complies": 1, "action": 1, "not_relevant": 0, "pending": 0, "total": 2,
+                              "done": 1, "reviewed": 2, "percent": 100}
+    assert si["sections"][0]["review"]["note"] == "Sectors drawn on plan A-101."
+    assert v["review"]["total"] == 3 and v["review"]["pending"] == 1  # + the POUM section (to check)
+    # A note alone keeps the mark; clearing both removes the row.
+    dossier.set_review(analysed, "cte/SI.pdf", 11, note="")
+    assert dossier.reviews(analysed)[("cte/SI.pdf", 11)]["status"] == "complies"
+    dossier.set_review(analysed, "cte/SI.pdf", 11, status="")
+    assert ("cte/SI.pdf", 11) not in dossier.reviews(analysed)
+    # Only sections on the reading list, and known statuses.
+    with pytest.raises(ValueError):
+        dossier.set_review(analysed, "cte/SI.pdf", 14, "complies")
+    with pytest.raises(ValueError):
+        dossier.set_review(analysed, "cte/SI.pdf", 12, "applies")
+    with pytest.raises(ValueError):
+        dossier.set_review(analysed, "cte/nope.pdf", 0, "applies")
+    # The review is known to Ask and written in the report.
+    assert "The user's review so far" in dossier.context(analysed, "en")
+    assert "Needs action" in dossier_report.markdown(analysed, "en")
+
+
+def test_users_call_on_a_document_to_check(analysed):
+    dossier.set_review(analysed, "poum_terrassa/POUM.pdf", 0, "not_relevant")
+    v = dossier.view(analysed)
+    assert [d["id"] for d in v["documents"]["not_applicable"] if d["call"] == "not_relevant"] == ["poum_terrassa/POUM.pdf"]
+    assert "poum_terrassa/POUM.pdf" not in dossier.applicable_documents(analysed)
+    assert "poum_terrassa/POUM.pdf" in dossier.excluded_documents(analysed)  # Ask no longer searches it
+    assert v["review"]["total"] == 2  # its sections leave the review
+    dossier.set_review(analysed, "poum_terrassa/POUM.pdf", 0, "applies")
+    assert "poum_terrassa/POUM.pdf" in [d["id"] for d in dossier.view(analysed)["documents"]["applies"]]
+    with pytest.raises(ValueError):
+        dossier.set_review(analysed, "poum_terrassa/POUM.pdf", 0, "complies")  # not a call on a document
+
+
+def test_reviews_survive_a_new_analysis(fake_llm, analysed):
+    dossier.set_review(analysed, "cte/SI.pdf", 12, "action", "Stair width")
+    dossier.triage(analysed, "en")
+    assert dossier.reviews(analysed)[("cte/SI.pdf", 12)] ["note"] == "Stair width"
+
+
+def test_review_page_marks_toggle_and_rest(client, fake_llm):
+    fake_llm.script = script
+    r = client.post("/projects", data={"name": "Office", "brief": BRIEF, "jurisdiction": "es/ct/terrassa"})
+    project_id = int(str(r.url).rsplit("/", 1)[-1])
+    assert 'data-status="pending"' in r.text and "step-review" in r.text
+    htmx = {"HX-Request": "true"}
+    r = client.post(f"/p/{project_id}/review", data={"document_id": "cte/SI.pdf", "node": "11", "status": "action"},
+                    headers=htmx)
+    assert r.status_code == 200 and 'class="rdoc' in r.text and 'hx-swap-oob="true"' in r.text
+    assert dossier.reviews(project_id)[("cte/SI.pdf", 11)]["status"] == "action"
+    client.post(f"/p/{project_id}/review", data={"document_id": "cte/SI.pdf", "node": "11", "status": "action"},
+                headers=htmx)  # the same mark again: undone
+    assert ("cte/SI.pdf", 11) not in dossier.reviews(project_id)
+    client.post(f"/p/{project_id}/review", data={"document_id": "cte/SI.pdf", "node": "rest", "status": "complies"},
+                headers=htmx)
+    assert {k: x["status"] for k, x in dossier.reviews(project_id).items()} == {("cte/SI.pdf", 11): "complies",
+                                                                               ("cte/SI.pdf", 12): "complies"}
+    r = client.post(f"/p/{project_id}/review", data={"document_id": "poum_terrassa/POUM.pdf", "node": "0",
+                                                      "status": "not_relevant"}, headers=htmx)
+    assert r.status_code == 204 and r.headers["HX-Redirect"] == f"/p/{project_id}"
+    assert client.post(f"/p/{project_id}/review", data={"document_id": "cte/SI.pdf", "node": "14",
+                                                         "status": "complies"}).status_code == 400
+    assert TestClient(client.app).post(f"/p/{project_id}/review", data={"document_id": "cte/SI.pdf", "node": "11",
+                                                                         "status": "complies"}).status_code == 403

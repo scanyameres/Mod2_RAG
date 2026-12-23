@@ -56,10 +56,13 @@ def context(project_id: int, lang: str) -> str
     # documents and sections that apply (titles + node ids), excluded documents with reason,
     # gaps. "" if the project has no analysis yet.
 def decisions(project_id: int) -> dict[str, dict]
-    # document_id → {verdict, reason, quote, facts_used, sections}. Ask searches the switched-on
-    # corpora minus the documents decided "not_applicable", so documents added later are searched.
+    # document_id → {verdict, reason, quote, facts_used, sections} (the model's decisions).
+    # Ask searches the switched-on corpora minus excluded_documents(), so documents added
+    # later are searched.
 def applicable_documents(project_id: int) -> list[str] | None
     # document ids that apply or are "to check"; None = no analysis yet
+def excluded_documents(project_id: int) -> set[str]
+    # documents excluded by their own scope or by the user's call: Ask does not search them
 def project(project_id: int) -> dict | None                     # the projects row as dict
 def projects_for(owner_id: int | None, session_id: str | None) -> list[dict]
 ```

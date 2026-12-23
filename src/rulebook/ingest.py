@@ -2,11 +2,13 @@
 
 How a PDF is read
 -----------------
-1. **Rows.** Every page's text lines are grouped into rows (lines on the same baseline), each
-   with its font size, boldness and position. Running headers and footers (rows in the top or
+1. **Rows.** Every page's text lines are grouped into rows (lines on the same baseline, in the
+   same column), each with its font size, boldness and position. Two-column text is read left
+   column first (`_reading_order`). Running headers and footers (rows in the top or
    bottom band that repeat on many pages, and bare page numbers) are dropped.
-2. **Tree.** From the PDF bookmarks when there are any (`structure = "bookmarks"`); each
-   bookmark is placed at the row of its page that carries its title. Otherwise from the
+2. **Tree.** From the PDF bookmarks when they describe the document (`structure =
+   "bookmarks"`; leftovers such as "portada.pdf" or "P" do not count); each bookmark is placed
+   at the row of its page that carries its title. Otherwise from the
    headings found in the layout (`structure = "headings"`): bold rows larger than the body text
    (level = font size), and bold body-size rows that start like a heading ("Títol", "Capítol",
    "Sección", "Article 12", "Art. 12.-", "1.2.3 …"; level = that pattern). The four highest
@@ -82,6 +84,7 @@ class Row:
     bold: bool
     text: str
     kind: str = BINDING
+    order: int = 0  # position in reading order (set by parse)
 
 
 @dataclass
@@ -90,6 +93,7 @@ class NodeSpec:
     title: str
     page_start: int
     y: float  # where the node starts on page_start
+    order: int = 0  # reading-order position of its first row: the rows from here on are its text
     parent: int | None = None  # index in Parsed.nodes
     page_end: int = 0
 
@@ -130,13 +134,14 @@ def _rows(doc: pymupdf.Document) -> tuple[list[Row], list[float]]:
                 spans = [s for s in line["spans"] if s["text"].strip()]
                 if spans:
                     lines.append((line["bbox"], spans))
-        lines.sort(key=lambda item: (item[0][1], item[0][0]))
         groups: list[list] = []
-        for bbox, spans in lines:
-            if groups and abs(groups[-1][0][0][1] - bbox[1]) < 2.5:
+        last_column = None
+        for column, bbox, spans in _reading_order(lines, page.rect.width):
+            if groups and column == last_column and abs(groups[-1][0][0][1] - bbox[1]) < 2.5:
                 groups[-1].append((bbox, spans))
             else:
                 groups.append([(bbox, spans)])
+            last_column = column
         for group in groups:
             group.sort(key=lambda item: item[0][0])
             spans = [s for _, ss in group for s in ss]
@@ -148,6 +153,49 @@ def _rows(doc: pymupdf.Document) -> tuple[list[Row], list[float]]:
             rows.append(Row(page.number + 1, min(b[1] for b, _ in group), max(b[3] for b, _ in group),
                             round(main["size"], 1), bold, text))
     return rows, heights
+
+
+def _reading_order(lines: list, width: float) -> list[tuple[int, tuple, list]]:
+    """A page's lines in reading order, as (column, bbox, spans); column 0 left / whole, 1 right.
+
+    Top to bottom, except a stretch of two-column text (between lines that cross the middle of
+    the page), which is read left column first, then right. A stretch only counts as two
+    columns when both sides hold 5+ lines of a typical width of at least a quarter of the page:
+    a table with narrow cells keeps its rows together.
+    """
+    middle, margin = width / 2, 0.02 * width
+    lines = sorted(lines, key=lambda item: (item[0][1], item[0][0]))
+
+    def side(bbox) -> int | None:
+        if bbox[2] <= middle + margin:
+            return 0
+        return 1 if bbox[0] >= middle - margin else None
+
+    def wide(column: list) -> bool:
+        widths = sorted(b[2] - b[0] for b, _ in column)
+        return widths[len(widths) // 2] >= 0.25 * width
+
+    ordered: list[tuple[int, tuple, list]] = []
+    stretch: list = []
+
+    def flush() -> None:
+        left = [line for line in stretch if side(line[0]) == 0]
+        right = [line for line in stretch if side(line[0]) == 1]
+        if len(left) >= 5 and len(right) >= 5 and wide(left) and wide(right):
+            ordered.extend((0, b, s) for b, s in left)
+            ordered.extend((1, b, s) for b, s in right)
+        else:
+            ordered.extend((0, b, s) for b, s in stretch)
+        stretch.clear()
+
+    for bbox, spans in lines:
+        if side(bbox) is None:  # crosses the middle: ends a stretch of columns
+            flush()
+            ordered.append((0, bbox, spans))
+        else:
+            stretch.append((bbox, spans))
+    flush()
+    return ordered
 
 
 def _drop_running_rows(rows: list[Row], heights: list[float]) -> list[Row]:
@@ -200,6 +248,15 @@ def _norm(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", "".join(c for c in text if not unicodedata.combining(c))).strip()
 
 
+def _useful_bookmarks(toc: list, pages: int) -> bool:
+    """True if the bookmarks describe the document. Some PDFs carry leftovers of how they were
+    assembled ("portada.pdf", "P", "R"): with fewer than max(3, pages / 20) real titles (four
+    letters or more, not a file name), the headings of the layout give the better tree."""
+    titles = {_norm(entry[1]) for entry in toc
+              if len(re.findall(r"[^\W\d_]", entry[1])) >= 4 and not re.search(r"\.pdf\s*$", entry[1], re.I)}
+    return len(titles) >= max(3, pages // 20)
+
+
 def _tree_from_bookmarks(toc: list, rows: list[Row]) -> list[NodeSpec]:
     by_page: dict[int, list[tuple[str, Row]]] = {}
     for r in rows:
@@ -210,11 +267,13 @@ def _tree_from_bookmarks(toc: list, rows: list[Row]) -> list[NodeSpec]:
         if page < 1 or not title:
             continue
         y, wanted = 0.0, _norm(title)
+        # Not found on its page: the node starts with the page's first row.
+        order = next((r.order for r in rows if r.page >= page), len(rows))
         for have, r in by_page.get(page, []):
             if len(have) >= 4 and (have.startswith(wanted[:30]) or wanted.startswith(have)):
-                y = max(r.y - 1, 0.0)
+                y, order = max(r.y - 1, 0.0), r.order
                 break
-        nodes.append(NodeSpec(level, title, page, y))
+        nodes.append(NodeSpec(level, title, page, y, order))
     return nodes
 
 
@@ -271,7 +330,7 @@ def _tree_from_headings(rows: list[Row], body: float, pages: int) -> list[NodeSp
             node.title = node.title[:-1] + r.text if node.title.endswith("-") else f"{node.title} {r.text}"
             previous = r
         elif key in level_of and re.search(r"[A-Za-zÀ-ÿ]{4}", r.text):
-            nodes.append(NodeSpec(level_of[key], r.text, r.page, max(r.y - 1, 0.0)))
+            nodes.append(NodeSpec(level_of[key], r.text, r.page, max(r.y - 1, 0.0), r.order))
             previous = r
         else:
             previous = None
@@ -337,7 +396,7 @@ def split(text: str, size: int = settings.PASSAGE_SIZE, overlap: int = settings.
 
 def _passages(rows: list[Row], nodes: list[NodeSpec]) -> list[PassageSpec]:
     """Group rows by (node, page, kind) runs and cut each run into passages."""
-    starts = sorted(range(len(nodes)), key=lambda i: (nodes[i].page_start, nodes[i].y, i))
+    starts = sorted(range(len(nodes)), key=lambda i: (nodes[i].order, i))
     paths = _section_paths(nodes)
     result: list[PassageSpec] = []
     run: list[Row] = []
@@ -352,8 +411,8 @@ def _passages(rows: list[Row], nodes: list[NodeSpec]) -> list[PassageSpec]:
             gap = row.y - before.bottom
             if parts[-1].endswith("-") and not parts[-1].endswith(" -") and row.text[:1].islower():
                 parts[-1] = parts[-1][:-1] + row.text  # a word cut at the end of the line
-            elif gap > 0.6 * row.size:
-                parts.append("\n" + row.text)  # a new paragraph
+            elif gap > 0.6 * row.size or gap < -row.size:
+                parts.append("\n" + row.text)  # a new paragraph, or the top of the next column
             else:
                 parts.append(" " + row.text)
         section = paths[run_node] if run_node is not None else ""
@@ -363,7 +422,7 @@ def _passages(rows: list[Row], nodes: list[NodeSpec]) -> list[PassageSpec]:
         run.clear()
 
     for r in rows:
-        while pointer + 1 < len(starts) and (nodes[starts[pointer + 1]].page_start, nodes[starts[pointer + 1]].y) <= (r.page, r.y):
+        while pointer + 1 < len(starts) and nodes[starts[pointer + 1]].order <= r.order:
             pointer += 1
         node = starts[pointer] if pointer >= 0 else None
         if run and (node != run_node or r.page != run[-1].page or r.kind != run[-1].kind):
@@ -380,10 +439,12 @@ def parse(path: Path) -> Parsed:
         rows, heights = _rows(doc)
         toc = doc.get_toc()
     rows = _drop_running_rows(rows, heights)
+    for order, r in enumerate(rows):
+        r.order = order
     body = _body_size(rows)
     first_pages = " ".join(r.text for r in rows if r.page <= 3)
     _mark_commentary(rows, body, bool(COMMENTED.search(first_pages)))
-    if toc:
+    if _useful_bookmarks(toc, len(heights)):
         structure, nodes = "bookmarks", _tree_from_bookmarks(toc, rows)
     else:
         structure, nodes = "headings", _tree_from_headings(rows, body, len(heights))

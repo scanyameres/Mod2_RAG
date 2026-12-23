@@ -270,8 +270,7 @@ class Answer:
         the project's scope are searched too. None = no exclusions (search the corpora)."""
         if self._scope is False:
             project_id = self.conversation["project_id"]
-            excluded = {doc for doc, d in dossier.decisions(project_id).items()
-                        if d.get("verdict") == "not_applicable"} if project_id else set()
+            excluded = dossier.excluded_documents(project_id) if project_id else set()
             self._scope = ([d["id"] for d in library.documents(self.settings["corpora"]) if d["id"] not in excluded]
                            if excluded else None)
         return self._scope

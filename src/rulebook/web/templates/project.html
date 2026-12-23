@@ -1,30 +1,37 @@
 {% extends "base.html" %}
-{% from "dossier_macros.html" import pill, fact_card %}
+{% from "dossier_macros.html" import pill, fact_card, doc_card, review_step %}
 {% set p = v.project %}
 {% block title %}{{ p.name }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/dossier.css">{% endblock %}
 {% block main %}
-<main>
+<main class="dossier">
 <div class="crumb"><a href="/projects">{{ t('dossier.projects_title') }}</a> › {{ p.name }}</div>
-<div class="row" style="justify-content:space-between">
+<div class="dhead">
+<div>
 <h1>{{ p.name }}</h1>
-<div class="row">
-<a class="btn" href="/p/{{ p.id }}/edit" style="text-decoration:none">{{ t('dossier.edit_project') }}</a>
-<a class="btn" href="/p/{{ p.id }}/changes" style="text-decoration:none">{{ t('dossier.changes_link', count=n_changes) }}</a>
-<a class="btn" href="/p/{{ p.id }}/report" style="text-decoration:none">{{ t('dossier.report_link') }}</a>
+<p class="note">{{ location }} · <a href="/p/{{ p.id }}/edit">{{ t('dossier.edit_project') }}</a> · <a href="/p/{{ p.id }}/changes">{{ t('dossier.changes_link', count=n_changes) }}</a> · <a href="/p/{{ p.id }}/report">{{ t('dossier.report_link') }}</a></p>
+</div>
 <a class="btn pri" href="/ask?project={{ p.id }}" style="text-decoration:none">{{ t('dossier.ask') }}</a>
 </div>
-</div>
-<p class="note">{{ t('dossier.scope_note', location=location) }}</p>
 {% if error %}<div class="flash {{ 'err' if error == 'limit' else 'warn' }}" role="alert">{{ t('common.limit_reached', limit=usd(visitor.limit())) if error == 'limit' else t('dossier.error_%s' % error) }}</div>{% endif %}
+<p class="intro">{{ t('dossier.intro') }}</p>
 
-<h2 style="margin-top:14px">{{ t('dossier.facts_title') }}</h2>
-<p class="note">{{ t('dossier.facts_hint') }}</p>
-<div class="facts">
-{% for key, fact in v.facts.items() %}{{ fact_card(p.id, key, fact, t) }}{% endfor %}
-</div>
+{% set known = v.facts | length - v.missing | length %}
+<ol class="steps">
+<li class="step{% if not v.missing and not v.unconfirmed %} done{% endif %}">
+<span class="num">1</span>
+<div><strong>{{ t('dossier.step1_title') }}</strong><div class="note">{{ t('dossier.step1_text') }}</div>
+<div class="state">{{ t('dossier.step1_state', known=known, total=v.facts | length) }}</div></div>
+</li>
+<li class="step{% if v.analysed and not v.counts.check %} done{% endif %}">
+<span class="num">2</span>
+<div><strong>{{ t('dossier.step2_title') }}</strong><div class="note">{{ t('dossier.step2_text') }}</div>
+<div class="state">{% if v.analysed %}{{ t('dossier.step2_state', applies=v.counts.applies, check=v.counts.check) }}{% else %}{{ t('dossier.not_analysed') }}{% endif %}</div></div>
+</li>
+{{ review_step(v, t) }}
+</ol>
 
-<div id="run" class="zone" style="margin-top:14px">
+<div id="run" class="zone runbox">
 {% if run_id %}
 <div class="row" style="justify-content:space-between">
 <div class="status" role="status"><span class="dot"></span><span id="rtext">{{ t('dossier.analysing') }}</span></div>
@@ -46,37 +53,22 @@
 {% endif %}
 </div>
 
-{% if v.analysed %}
-<div class="stat">
-<div><strong>{{ v.counts.applies }}</strong>{{ t('dossier.stat_applies') }}</div>
-<div><strong>{{ v.counts.sections }}</strong>{{ t('dossier.stat_sections') }}</div>
-<div><strong style="color:var(--chk)">{{ v.counts.check }}</strong>{{ t('dossier.stat_check') }}</div>
-<div><strong>{{ v.counts.not_applicable }}</strong>{{ t('dossier.stat_excluded') }}</div>
-<div><strong style="color:var(--chk)">{{ v.counts.gaps }}</strong>{{ t('dossier.stat_gaps') }}</div>
-</div>
-
-<div class="tabs" role="tablist">
-<button role="tab" type="button" aria-selected="true" data-t="t-map">{{ t('dossier.tab_applies') }}</button>
-<button role="tab" type="button" aria-selected="false" data-t="t-gaps">{{ t('dossier.tab_gaps') }}</button>
-<button role="tab" type="button" aria-selected="false" data-t="t-out">{{ t('dossier.tab_excluded') }}</button>
-</div>
-{% endif %}
 <div class="grid">
 <div>
 {% if v.analysed %}
-<div id="t-map">
-{% for verdict in ('check', 'applies') %}{% for d in v.documents[verdict] %}
-<details class="doc"{% if verdict == 'check' %} open{% endif %}>
-<summary><span><strong>{{ d.title }}</strong><span class="why">{{ d.reason }}</span></span>
-<span class="row" style="gap:6px">{{ pill(verdict, t) }}<span class="note">{{ t('dossier.n_sections', count=d.sections | length) }}</span></span></summary>
-<p class="note" style="margin:6px 0 0">{{ t('dossier.reading_list') }} · <a href="/library/doc/{{ d.id | urlencode }}">{{ t('dossier.open_document') }}</a> · <a href="/ask?project={{ p.id }}&amp;q={{ t('dossier.ask_document_q', title=d.title) | urlencode }}">{{ t('dossier.ask_document') }}</a>
-{% if d.facts_used %} · {{ t('dossier.facts_used') }} {% for k in d.facts_used %}{{ t('dossier.fact_%s' % k) }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}</p>
-<ul class="secs">
-{% for s in d.sections %}<li class="d{{ s.depth }}"><a href="/library/file/{{ d.id | urlencode }}#page={{ s.page_start }}" target="_blank" rel="noopener">{{ s.title }}</a><span class="pg">{{ t('dossier.page', page=s.page_start) }}</span></li>
-{% else %}<li><span class="note">{{ t('dossier.no_sections') }}</span></li>{% endfor %}
-</ul>
-</details>
-{% endfor %}{% endfor %}
+<div class="tabs" role="tablist">
+<button role="tab" type="button" aria-selected="true" data-t="t-map">{{ t('dossier.review_title') }} ({{ v.counts.applies + v.counts.check }})</button>
+<button role="tab" type="button" aria-selected="false" data-t="t-gaps">{{ t('dossier.tab_gaps') }} ({{ v.counts.gaps }})</button>
+<button role="tab" type="button" aria-selected="false" data-t="t-out">{{ t('dossier.tab_excluded') }} ({{ v.counts.not_applicable }})</button>
+</div>
+<div id="t-map" class="review" data-filter="all">
+<p class="note" style="margin:12px 0 8px">{{ t('dossier.review_hint') }}</p>
+<div class="filters" role="group" aria-label="{{ t('dossier.filter_label') }}">
+<span class="note">{{ t('dossier.filter_label') }}:</span>
+{% for f in ('all', 'pending', 'action', 'complies', 'not_relevant') %}<button type="button" class="chip f-{{ f }}" data-f="{{ f }}" aria-pressed="{{ 'true' if f == 'all' else 'false' }}">{{ t('dossier.filter_all') if f == 'all' else t('dossier.s_%s' % f) }}{% if f != 'all' %} <b>{{ v.review[f] }}</b>{% endif %}</button>{% endfor %}
+</div>
+{% for d in v.documents.check %}{{ doc_card(p, d, t, open=loop.first) }}{% endfor %}
+{% for d in v.documents.applies %}{{ doc_card(p, d, t, open=(not v.documents.check and loop.first)) }}{% endfor %}
 </div>
 <div id="t-gaps" class="hide">
 <p class="note" style="margin-top:12px">{{ t('dossier.gaps_hint') }}</p>
@@ -85,18 +77,25 @@
 </div>
 <div id="t-out" class="hide">
 <p class="note" style="margin-top:12px">{{ t('dossier.excluded_hint') }}</p>
-{% for d in v.documents.not_applicable %}<div class="doccard"><div><a href="/library/doc/{{ d.id | urlencode }}"><strong>{{ d.title }}</strong></a><div class="note">{{ d.reason }}</div><q class="excl">{{ d.quote }}</q></div>{{ pill('not_applicable', t) }}</div>
+{% for d in v.documents.not_applicable %}<div class="doccard"><div><a href="/library/doc/{{ d.id | urlencode }}"><strong>{{ d.title }}</strong></a>
+{% if d.call == 'not_relevant' %}<div class="note">{{ t('dossier.call_not') }}</div>
+<form method="post" action="/p/{{ p.id }}/review" style="margin:4px 0 0"><input type="hidden" name="document_id" value="{{ d.id }}"><input type="hidden" name="node" value="0"><button class="btn" name="status" value="" style="min-height:32px;padding:3px 10px">{{ t('dossier.decide_undo') }}</button></form>
+{% else %}<div class="note">{{ d.reason }}</div><q class="excl">{{ d.quote }}</q>{% endif %}</div>
+{% if d.call == 'not_relevant' %}<span class="pill p-na">{{ t('dossier.call_not') }}</span>{% else %}{{ pill('not_applicable', t) }}{% endif %}</div>
 {% else %}<p class="note">{{ t('dossier.no_excluded') }}</p>{% endfor %}
 </div>
+{% else %}
+<p class="note" style="margin-top:16px">{{ t('dossier.no_review_docs') }}</p>
 {% endif %}
 </div>
-<aside class="panel">
-<h3>{{ t('dossier.why_title') }}</h3>
-<p class="note">{{ t('dossier.why_text') }}</p>
-<div class="legend">{{ pill('applies', t) }}{{ pill('check', t) }}{{ pill('not_applicable', t) }}</div>
+<aside class="panel side">
+<h3>{{ t('dossier.step1_title') }}</h3>
+<p class="note">{{ t('dossier.facts_panel_hint') }}</p>
+<div class="facts">
+{% for key, fact in v.facts.items() %}{% if fact.value %}{{ fact_card(p.id, key, fact, t) }}{% endif %}{% endfor %}
+</div>
 {% if v.missing %}
-<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
-<h3>{{ t('dossier.questions_title') }}</h3>
+<h3 style="margin-top:18px">{{ t('dossier.questions_title') }}</h3>
 <p class="note">{{ t('dossier.questions_hint') }}</p>
 {% for key in v.missing %}
 <form method="post" action="/p/{{ p.id }}/facts/{{ key }}" style="margin:8px 0">
@@ -105,6 +104,13 @@
 </form>
 {% endfor %}
 {% endif %}
+<h3 style="margin-top:18px">{{ t('dossier.legend_title') }}</h3>
+<ul class="legend-list">
+<li><span class="mk mk-complies" aria-hidden="true">✓</span> <b>{{ t('dossier.s_complies') }}</b> <span class="note">{{ t('dossier.s_complies_help') }}</span></li>
+<li><span class="mk mk-action" aria-hidden="true">!</span> <b>{{ t('dossier.s_action') }}</b> <span class="note">{{ t('dossier.s_action_help') }}</span></li>
+<li><span class="mk mk-not_relevant" aria-hidden="true">–</span> <b>{{ t('dossier.s_not_relevant') }}</b> <span class="note">{{ t('dossier.s_not_relevant_help') }}</span></li>
+</ul>
+<p class="note">{{ t('dossier.why_text') }}</p>
 </aside>
 </div>
 <p class="note" style="margin-top:20px">{{ t('common.not_legal_advice') }}</p>

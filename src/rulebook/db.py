@@ -126,6 +126,16 @@ CREATE TABLE IF NOT EXISTS decisions (        -- one per document and per node i
     decided_at TEXT NOT NULL,
     PRIMARY KEY (project_id, document_id, node_id)
 );
+CREATE TABLE IF NOT EXISTS reviews (          -- the user's own review of the dossier
+    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    document_id TEXT NOT NULL,
+    node_id INTEGER NOT NULL DEFAULT 0,      -- 0 = the document: the user's call on a "to check" document
+    status TEXT NOT NULL DEFAULT '',         -- section: '' (to review) | complies | action | not_relevant;
+                                             -- document: '' | applies | not_relevant
+    note TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (project_id, document_id, node_id)
+);
 CREATE TABLE IF NOT EXISTS gaps (
     id INTEGER PRIMARY KEY,
     project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
@@ -205,6 +215,16 @@ CREATE TABLE IF NOT EXISTS app_settings (
 );
 -- At most one running answer per conversation and one running analysis per project
 -- (runs.start raises runs.Busy): two at once would overwrite each other's results.
+-- Ids of deleted projects and conversations may be given again (SQLite reuses the highest id):
+-- unlink their runs and ledger rows, so a new project never shows an old one's analysis.
+CREATE TRIGGER IF NOT EXISTS project_deleted AFTER DELETE ON projects BEGIN
+    UPDATE runs SET project_id = NULL WHERE project_id = OLD.id;
+    UPDATE ledger SET project_id = NULL WHERE project_id = OLD.id;
+END;
+CREATE TRIGGER IF NOT EXISTS conversation_deleted AFTER DELETE ON conversations BEGIN
+    UPDATE runs SET conversation_id = NULL WHERE conversation_id = OLD.id;
+    UPDATE ledger SET conversation_id = NULL WHERE conversation_id = OLD.id;
+END;
 CREATE UNIQUE INDEX IF NOT EXISTS one_running_answer ON runs(conversation_id)
     WHERE status = 'running' AND kind = 'answer' AND conversation_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS one_running_analysis ON runs(project_id)

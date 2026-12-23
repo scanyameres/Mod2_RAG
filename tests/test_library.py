@@ -374,3 +374,34 @@ def test_a_damaged_pdf_is_skipped_and_reported(lib):
     assert result["failed"] == ["town/Damaged.pdf"]
     assert library.document("town/Damaged.pdf") is None
     assert ingest.sync()["unchanged"] == 3  # the others are untouched, and nothing is blocked
+
+
+def _two_column_pdf(path, toc=None):
+    doc = pymupdf.open()
+    for page_number in range(2):
+        page = doc.new_page()  # 595 pt wide: columns at 50-270 and 320-540
+        page.insert_text((50, 70), f"Article {page_number + 1} Title across the whole width", fontsize=10,
+                         fontname="hebo")
+        for i in range(8):
+            page.insert_text((50, 100 + 14 * i), f"left column sentence {i} of the article text", fontsize=10)
+            page.insert_text((320, 100 + 14 * i), f"right column sentence {i} of the article text", fontsize=10)
+    if toc:
+        doc.set_toc(toc)
+    doc.save(path)
+
+
+def test_two_columns_are_read_one_after_the_other(tmp_path):
+    path = tmp_path / "columns.pdf"
+    _two_column_pdf(path)
+    text = " ".join(p.text for p in ingest.parse(path).passages if p.page == 1)
+    assert text.index("left column sentence 7") < text.index("right column sentence 0")
+    assert "left column sentence 0 of the article text right column" not in text  # no row mixes both columns
+
+
+def test_leftover_bookmarks_are_ignored(tmp_path):
+    path = tmp_path / "leftovers.pdf"
+    _two_column_pdf(path, toc=[[1, "portada.pdf", 1], [1, "P", 2], [1, "R", 2]])
+    parsed = ingest.parse(path)
+    assert parsed.structure == "headings"
+    assert [n.title for n in parsed.nodes] == ["Article 1 Title across the whole width",
+                                               "Article 2 Title across the whole width"]

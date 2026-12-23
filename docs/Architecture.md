@@ -2,7 +2,7 @@
 
 Rulebook helps people find the regulations that apply to a building project and ask about them. Every statement it makes is traced to the exact words on a page. Two ideas carry the design:
 
-- A project has a **dossier**: its decisive facts, what applies and why, and what the library lacks. The dossier is the context of every answer about that project.
+- A project has a **dossier**: its decisive facts, what applies and why, what the library lacks, and the user's review of each section. The dossier is the context of every answer about that project.
 - Long work runs on the server as **runs** whose events the browser follows. A page reload or a lost connection loses nothing.
 
 The reasons for this design (measurements, the alternatives considered, a red-team review) are in [rethink/](rethink/); the mockups are in [mockups/index.html](mockups/index.html); the interfaces between the areas are in [contracts.md](contracts.md).
@@ -12,7 +12,7 @@ The reasons for this design (measurements, the alternatives considered, a red-te
 | Area | Modules | What it does |
 |---|---|---|
 | Foundation | `settings`, `config`, `db`, `llm`, `costs`, `runs`, `i18n`, `app_settings`, `users`, `backup`, `housekeeping` | Constants and secrets. `db` opens the two SQLite databases. `llm` talks to OpenRouter (OpenAI-compatible, streaming, tool calls) and has a `FakeLLM` for tests. `costs` keeps the cost ledger and the spending limit. `runs` holds background work and its append-only event log. `i18n` serves the EN/CA/DE texts. The rest covers admin settings, bcrypt accounts and the GitHub backup of app.db. |
-| Library | `ingest`, `library`, `build_library` | `ingest`: each PDF becomes a tree of sections (from the PDF bookmarks, or detected from headings) and passages. Passages never span two pages or sections, and each is marked binding or commentary by font size. `library`: keyword search (SQLite FTS5, bm25) and optional meaning search (embeddings), merged by Reciprocal Rank Fusion. It also gives outlines, section texts, a document's own scope article, and page images with the passage highlighted. |
+| Library | `ingest`, `library`, `build_library` | `ingest`: each PDF becomes a tree of sections (from the PDF bookmarks when they describe the document, else detected from headings) and passages. Two-column pages are read column by column. Passages never span two pages or sections, and each is marked binding or commentary by font size. `library`: keyword search (SQLite FTS5, bm25) and optional meaning search (embeddings), merged by Reciprocal Rank Fusion. It also gives outlines, section texts, a document's own scope article, and page images with the passage highlighted. |
 | Ask | `agent`, `prompts`, `guard`, `calculator`, `templates`, `diagrams`, `flow`, `conversations`, `export` | `agent` is an explicit tool loop, without a framework: search the library, read passages or a whole section, calculate, write a document from a template, draw a decision diagram. The guard checks the question in parallel with the first model call. Steps, sources, work products and costs are stored per conversation. Export goes to MD, CSV, JSON and PDF. |
 | Dossier | `dossier`, `dossier_report`, `seed_demo` | Steps 1–5 below. `seed_demo` loads a demo project at no cost. |
 | Web | `web/app.py` + `routes_ask`, `routes_dossier`, `routes_library`, `routes_admin` | FastAPI pages rendered with Jinja2. htmx handles partial updates; Server-Sent Events (`/runs/{id}/events`, resumable) carry run progress. Pages only draw. |
@@ -25,7 +25,8 @@ The reasons for this design (measurements, the alternatives considered, a red-te
    - The sections chosen vary between runs, so they are shown as a reading list, not as verdicts.
 3. **Gaps.** One call lists the rules the project needs that the library lacks.
 4. **What changed.** Editing a fact re-runs the triage, with each document's previous decision as an anchor, and stores the difference.
-5. **Report.** Printable, with Markdown and PDF export.
+5. **Review (the user's work, no model).** The dossier page is built around it: three steps (facts → what applies → your review) and one card per regulation. Each section of the reading list is marked "complies", "needs action" or "not relevant", with a note (`dossier.set_review`, table `reviews`); the rest of a document can be marked at once. A document "to check" gets the user's decision (applies / does not apply), which overrides the model's verdict on the page, in the report and in Ask's search. Progress is counted per document and overall; reviews survive a new analysis. Ask's context carries the sections that need action and the notes.
+6. **Report.** Printable, with Markdown and PDF export; it includes the review and its notes.
 
 ## Data
 

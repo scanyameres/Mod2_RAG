@@ -20,3 +20,91 @@
 </div>
 </div>
 {%- endmacro %}
+
+{# Segmented progress bar of a review count (see dossier._progress). #}
+{% macro progress_bar(pr, label) -%}
+<div class="rbar" role="img" aria-label="{{ label }}">
+{%- if pr.total %}<i class="b-complies" style="width:{{ 100 * pr.complies / pr.total }}%"></i><i class="b-action" style="width:{{ 100 * pr.action / pr.total }}%"></i><i class="b-not_relevant" style="width:{{ 100 * pr.not_relevant / pr.total }}%"></i>{% endif -%}
+</div>
+{%- endmacro %}
+
+{# The status buttons of one section, or of the "rest" of a document. #}
+{% macro marks(t, current, compact=False) -%}
+{% for s, icon in (('complies', '✓'), ('action', '!'), ('not_relevant', '–')) %}<button class="mk mk-{{ s }}" name="status" value="{{ s }}" aria-pressed="{{ 'true' if current == s else 'false' }}" title="{{ t('dossier.s_%s_help' % s) }}"><span aria-hidden="true">{{ icon }}</span>{% if not compact %} {{ t('dossier.s_%s' % s) }}{% endif %}</button>{% endfor %}
+{%- endmacro %}
+
+{# One regulation of the review list: header with its progress, the user's call when it is
+   "to check", and its sections with their marks. Swapped whole after every mark (htmx). #}
+{% macro doc_card(p, d, t, open=False) -%}
+{% set pr = d.progress %}
+<details class="rdoc{% if d.verdict == 'check' and not d.call %} decide{% endif %}" id="{{ d.anchor }}"{% if open %} open{% endif %}>
+<summary>
+<span class="rdoc-head"><strong>{{ d.title }}</strong><span class="why">{{ d.reason }}</span></span>
+<span class="rdoc-side">
+{% if d.call == 'applies' %}<span class="pill p-app">{{ t('dossier.call_applies') }}</span>{% elif d.verdict == 'check' %}{{ pill('check', t) }}{% else %}{{ pill('applies', t) }}{% endif %}
+{% if pr.total %}<span class="rdoc-prog">{{ progress_bar(pr, t('dossier.progress_doc', reviewed=pr.reviewed, total=pr.total)) }}<span class="note">{{ t('dossier.progress_doc', reviewed=pr.reviewed, total=pr.total) }}{% if pr.action %} · <b class="t-action">{{ t('dossier.progress_action', count=pr.action) }}</b>{% endif %}</span></span>{% endif %}
+</span>
+</summary>
+<div class="rdoc-body">
+{% if d.verdict == 'check' %}
+<form class="decide-box{% if d.call %} decided{% endif %}" method="post" action="/p/{{ p.id }}/review" hx-post="/p/{{ p.id }}/review" hx-target="#{{ d.anchor }}" hx-swap="outerHTML">
+<input type="hidden" name="document_id" value="{{ d.id }}"><input type="hidden" name="node" value="0">
+{% if d.call %}<span>{{ t('dossier.call_applies') if d.call == 'applies' else t('dossier.call_not') }}</span>
+<button class="btn" name="status" value="">{{ t('dossier.decide_undo') }}</button>
+{% else %}<div><strong>{{ t('dossier.decide_title') }}</strong><div class="note">{{ t('dossier.decide_text') }}</div></div>
+<div class="row" style="gap:6px"><button class="btn pri" name="status" value="applies">{{ t('dossier.decide_applies') }}</button><button class="btn" name="status" value="not_relevant">{{ t('dossier.decide_not') }}</button></div>{% endif %}
+</form>
+{% endif %}
+<p class="note links">
+<a href="/library/doc/{{ d.id | urlencode }}">{{ t('dossier.open_document') }}</a> ·
+<a href="/ask?project={{ p.id }}&amp;q={{ t('dossier.ask_document_q', title=d.title) | urlencode }}">{{ t('dossier.ask_document') }}</a>
+{% if d.facts_used %} · {{ t('dossier.facts_used') }} {% for k in d.facts_used %}{{ t('dossier.fact_%s' % k) }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}</p>
+<ul class="rsecs">
+{% for s in d.sections %}{% set st = s.review.status or 'pending' %}
+<li class="rsec d{{ s.depth }} st-{{ st }}" data-status="{{ st }}">
+<div class="rsec-main">
+<span class="sdot" aria-hidden="true"></span>
+<a href="/library/file/{{ d.id | urlencode }}#page={{ s.page_start }}" target="_blank" rel="noopener">{{ s.title }}</a>
+<span class="pg">{{ t('dossier.page', page=s.page_start) }}</span>
+<span class="sr">{{ t('dossier.s_%s' % st) }}</span>
+<details class="rnote"{% if s.review.note %} open{% endif %}>
+<summary title="{{ t('dossier.note') }}">✎ {{ t('dossier.note') }}</summary>
+<form method="post" action="/p/{{ p.id }}/review" hx-post="/p/{{ p.id }}/review" hx-target="#{{ d.anchor }}" hx-swap="outerHTML">
+<input type="hidden" name="document_id" value="{{ d.id }}"><input type="hidden" name="node" value="{{ s.id }}">
+<textarea name="note" rows="2" maxlength="2000" placeholder="{{ t('dossier.note_placeholder') }}" aria-label="{{ t('dossier.note') }}: {{ s.title }}">{{ s.review.note }}</textarea>
+<div class="row" style="gap:8px"><button class="btn">{{ t('common.save') }}</button>
+<a class="note" href="/ask?project={{ p.id }}&amp;q={{ t('dossier.ask_section_q', section=s.title, title=d.title) | urlencode }}">{{ t('dossier.ask_section') }} →</a></div>
+</form>
+</details>
+</div>
+<form class="mks" method="post" action="/p/{{ p.id }}/review" hx-post="/p/{{ p.id }}/review" hx-target="#{{ d.anchor }}" hx-swap="outerHTML">
+<input type="hidden" name="document_id" value="{{ d.id }}"><input type="hidden" name="node" value="{{ s.id }}">
+{{ marks(t, s.review.status) }}
+</form>
+</li>
+{% else %}<li class="note">{{ t('dossier.no_sections') }}</li>{% endfor %}
+</ul>
+{% if pr.pending and pr.total > 1 %}
+<form class="rest" method="post" action="/p/{{ p.id }}/review" hx-post="/p/{{ p.id }}/review" hx-target="#{{ d.anchor }}" hx-swap="outerHTML">
+<input type="hidden" name="document_id" value="{{ d.id }}"><input type="hidden" name="node" value="rest">
+<span class="note">{{ t('dossier.mark_rest', count=pr.pending) }}</span>
+<button class="mk mk-complies" name="status" value="complies">✓ {{ t('dossier.s_complies') }}</button>
+<button class="mk mk-not_relevant" name="status" value="not_relevant">– {{ t('dossier.s_not_relevant') }}</button>
+</form>
+{% endif %}
+</div>
+</details>
+{%- endmacro %}
+
+{# Step 3 of the stepper: also sent out of band after every mark. #}
+{% macro review_step(v, t, oob=False) -%}
+{% set r = v.review %}
+<li class="step{% if r.total and not r.pending %} done{% endif %}" id="step-review"{% if oob %} hx-swap-oob="true"{% endif %}>
+<span class="num">3</span>
+<div><strong>{{ t('dossier.step3_title') }}</strong>
+<div class="note">{{ t('dossier.step3_text') }}</div>
+<div class="state">{{ t('dossier.step3_state', reviewed=r.reviewed, total=r.total) }}{% if r.action %} · <b class="t-action">{{ t('dossier.progress_action', count=r.action) }}</b>{% endif %}</div>
+{{ progress_bar(r, t('dossier.step3_state', reviewed=r.reviewed, total=r.total)) }}
+</div>
+</li>
+{%- endmacro %}

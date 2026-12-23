@@ -6,3 +6,76 @@ details.doc>summary .why{display:block;font-size:13.5px;color:var(--mute);margin
 q.excl{display:block;font-size:13px;color:var(--mute);margin-top:4px;quotes:"“" "”";font-style:italic}
 .report ul{padding-left:1.3em}.report li.sub{list-style:none;font-size:13px;color:#555}
 @media print{.top,.noprint,.drawer{display:none!important}.report{border:0;margin:0;padding:0}main{padding:0}}
+
+/* --- The dossier page: intro, three steps, the review list --- */
+.dossier .dhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.dossier .dhead .note a{color:var(--mute)}
+.intro{font-size:16px;max-width:760px;margin:14px 0 6px}
+.steps{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:860px){.steps{grid-template-columns:minmax(0,1fr)}}
+.step{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.step .num{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:600;background:var(--zone);color:var(--mute)}
+.step.done .num{background:var(--okbg);color:var(--ok)}
+.step .state{font-size:13.5px;font-weight:600;margin-top:6px}
+.step .rbar{margin-top:8px}
+.runbox{margin-top:12px;padding:10px 14px}
+.rbar{height:8px;border-radius:99px;background:var(--zone);overflow:hidden;display:flex}
+.rbar i{display:block;height:100%}
+.b-complies{background:var(--ok)}.b-action{background:var(--chk)}.b-not_relevant{background:var(--na);opacity:.55}
+.t-action{color:var(--chk)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 12px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:5px 12px;font-size:13px;min-height:32px}
+.chip b{font-weight:600;color:var(--mute);margin-left:2px}
+.chip[aria-pressed=true]{background:var(--accbg);border-color:var(--cob);color:var(--cob)}
+.chip[aria-pressed=true] b{color:var(--cob)}
+.rdoc{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px}
+.rdoc.decide{border-color:var(--chk);box-shadow:0 0 0 1px var(--chkbg)}
+.rdoc>summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 16px}
+.rdoc>summary::-webkit-details-marker{display:none}
+.rdoc-head .why{display:block;font-size:13.5px;color:var(--mute);margin-top:3px}
+.rdoc-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.rdoc-prog{display:flex;flex-direction:column;align-items:flex-end;gap:3px;width:170px}
+.rdoc-prog .rbar{width:100%;height:6px}
+.rdoc-body{padding:0 16px 14px;border-top:1px solid var(--line)}
+.rdoc-body .links{margin:10px 0 6px}
+.decide-box{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--chkbg);border-radius:10px;padding:12px 14px;margin-top:12px}
+.decide-box.decided{background:var(--zone)}
+.rsecs{list-style:none;margin:6px 0 0;padding:0}
+.rsec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:8px 10px;border-radius:10px}
+.rsec:hover{background:var(--zone)}
+.rsec.d2{padding-left:28px}.rsec.d3{padding-left:46px}.rsec.d4{padding-left:62px}
+.rsec-main{display:block;line-height:1.45}
+.rsec-main .pg{margin-left:6px}
+.rsec-main a{color:var(--ink);text-decoration:none}.rsec-main a:hover{text-decoration:underline}
+.rsec .pg{color:var(--mute);font-size:12.5px}
+.rsec .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sdot{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--na);margin-right:8px;vertical-align:1px}
+.st-complies .sdot{background:var(--ok);border-color:var(--ok)}
+.st-action .sdot{background:var(--chk);border-color:var(--chk)}
+.st-not_relevant .sdot{background:var(--na);border-color:var(--na);opacity:.6}
+.st-not_relevant .rsec-main a{color:var(--mute)}
+.mks{display:flex;gap:4px;margin:0}
+.mk{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:3px 9px;font-size:12.5px;min-height:30px;color:var(--mute);white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.mk span{font-weight:700}
+.mk:hover{border-color:var(--mute);color:var(--ink)}
+.mk-complies[aria-pressed=true]{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.mk-action[aria-pressed=true]{background:var(--chkbg);border-color:var(--chk);color:var(--chk)}
+.mk-not_relevant[aria-pressed=true]{background:var(--zone);border-color:var(--na);color:var(--ink)}
+span.mk{min-height:24px;padding:1px 7px}
+span.mk-complies{color:var(--ok);background:var(--okbg);border-color:var(--ok)}span.mk-action{color:var(--chk);background:var(--chkbg);border-color:var(--chk)}
+@media(max-width:700px){.rsec{grid-template-columns:minmax(0,1fr)}.mk{padding:3px 7px}}
+.rnote{display:inline;font-size:12.5px;margin-left:8px}
+.rnote[open]{display:block;margin:6px 0 2px 17px}
+@media(hover:hover){.rsec .rnote:not([open])>summary{opacity:0}.rsec:hover .rnote>summary,.rsec:focus-within .rnote>summary{opacity:1}}
+.rnote>summary{cursor:pointer;color:var(--mute);list-style:none;display:inline-block;padding:1px 0}
+.rnote>summary::-webkit-details-marker{display:none}
+.rnote[open]>summary{color:var(--ink);font-weight:600}
+.rnote textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--bg);font-size:14px;margin:4px 0 6px;resize:vertical}
+.rest{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.side .facts{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.legend-list{list-style:none;padding:0;margin:8px 0 12px;display:grid;gap:8px;font-size:13.5px}
+.legend-list .note{display:block;margin-left:30px}
+/* Filters: only matching sections; regulations without any are hidden (dossier.js sets .nomatch). */
+.review[data-filter=pending] .rsec:not(.st-pending),.review[data-filter=action] .rsec:not(.st-action),
+.review[data-filter=complies] .rsec:not(.st-complies),.review[data-filter=not_relevant] .rsec:not(.st-not_relevant){display:none}
+.review .rdoc.nomatch{display:none}

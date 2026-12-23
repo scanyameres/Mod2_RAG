@@ -251,3 +251,14 @@ def test_changes_to_app_db_mark_the_backup(monkeypatch):
     assert not marked  # reading changes nothing
     users.create("ana", "secret1")
     assert marked
+
+
+def test_a_new_project_never_inherits_a_deleted_ones_runs():
+    first = dossier.create_project(None, "s1", "Old", "brief", "es/ct/terrassa")
+    with db.app() as con:
+        con.execute("INSERT INTO runs (id, kind, project_id, status, created_at) VALUES ('r1','analyse',?, 'done', 'x')",
+                    (first,))
+    dossier.delete_project(first)
+    second = dossier.create_project(None, "s1", "New", "brief", "es/ct/terrassa")
+    assert second == first  # SQLite gave the id again…
+    assert dossier.last_run(second) is None  # …but not the old analysis

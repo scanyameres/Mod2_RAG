@@ -2332,5 +2332,57 @@
    "regulation": "Real Decreto 486/1997 sobre disposiciones mínimas de seguridad y salud en los lugares de trabajo"
   }
  ],
- "cost_usd": 0.0233
+ "cost_usd": 0.0233,
+ "reviews": [
+  {
+   "document_id": "cte/Dcc Seguridad de Utilización y Accesibilidad.pdf",
+   "section": "1 Resbaladicidad de los suelos",
+   "status": "complies",
+   "note": {
+    "en": "Floor slip classes are set per zone in the finishes schedule (entrance, café, toilets).",
+    "ca": "Les classes de lliscament del paviment estan fixades per zona al quadre d'acabats (entrada, cafeteria, lavabos).",
+    "de": "Die Rutschklassen der Böden sind je Zone im Ausbauplan festgelegt (Eingang, Café, WCs)."
+   }
+  },
+  {
+   "document_id": "cte/Dcc Seguridad de Utilización y Accesibilidad.pdf",
+   "section": "5 Limpieza de los acristalamientos exteriores",
+   "status": "not_relevant",
+   "note": {
+    "en": "This section is for residential use; the building is offices.",
+    "ca": "Aquesta secció és per a l'ús residencial; l'edifici és d'oficines.",
+    "de": "Dieser Abschnitt gilt für Wohnnutzung; das Gebäude ist ein Bürogebäude."
+   }
+  },
+  {
+   "document_id": "cte/Dcc Seguridad de Utilización y Accesibilidad.pdf",
+   "section": "4 Escaleras y rampas",
+   "status": "action",
+   "note": {
+    "en": "Check the width and handrails of the main stair against the plans before the next issue.",
+    "ca": "Comprovar l'amplada i les baranes de l'escala principal amb els plànols abans de la propera entrega.",
+    "de": "Breite und Handläufe der Haupttreppe vor der nächsten Planabgabe prüfen."
+   }
+  },
+  {
+   "document_id": "cte/Dcc Seguridad en caso de Incendio.pdf",
+   "section": "1 Compartimentación en sectores de incendio",
+   "status": "action",
+   "note": {
+    "en": "The basement car park must be a fire sector of its own: confirm the doors to the stair core.",
+    "ca": "L'aparcament del soterrani ha de ser un sector d'incendi propi: confirmar les portes al nucli d'escala.",
+    "de": "Die Tiefgarage muss ein eigener Brandabschnitt sein: Türen zum Treppenkern bestätigen."
+   }
+  },
+  {
+   "document_id": "gencat/Decret Habitabilitat dels Habitatges.pdf",
+   "section": "",
+   "status": "not_relevant",
+   "note": {
+    "en": "No dwellings in the project.",
+    "ca": "El projecte no té habitatges.",
+    "de": "Das Projekt hat keine Wohnungen."
+   }
+  }
+ ]
 }

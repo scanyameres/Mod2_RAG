@@ -7,6 +7,8 @@
 - POST /p/{id}/analyse              analyse again (facts kept as they are)
 - GET  /p/{id}/facts/{key}/edit     inline form for one fact (htmx fragment)
 - POST /p/{id}/facts/{key}          set / confirm a fact; re-triages if it changes the analysis
+- POST /p/{id}/review               mark a section, the rest of a document, or decide a "to check"
+                                    document; note (htmx answer: the document's card + progress)
 - GET  /p/{id}/changes              what changed
 - GET  /p/{id}/report[.md|.pdf]     the report: printable page, Markdown, PDF
 - GET  /p/{id}/edit                 change name and brief, add or remove files, delete the project
@@ -155,6 +157,37 @@ def save_fact(request: Request, project_id: int, key: str, value: str = Form("")
     except runs.Busy:  # an analysis started meanwhile
         return _redirect(request, f"/p/{project_id}?error=busy")
     return _redirect(request, f"/p/{project_id}")
+
+
+@router.post("/p/{project_id}/review")
+def review(request: Request, project_id: int, document_id: str = Form(...), node: str = Form(...),
+           status: str | None = Form(None), note: str | None = Form(None)):
+    """Mark one section (node = its id), every section still to review (node = "rest") or the
+    document itself (node = 0: the user's call). Clicking a section's current mark again clears it."""
+    visitor, _ = _own_project(request, project_id)
+    try:
+        if node == "rest":
+            if status not in dossier.SECTION_STATUSES:
+                raise ValueError(status)
+            marks = dossier.reviews(project_id)
+            for node_id in (dossier.decisions(project_id).get(document_id) or {}).get("sections", []):
+                if not marks.get((document_id, node_id), {}).get("status"):
+                    dossier.set_review(project_id, document_id, node_id, status)
+        else:
+            node_id = int(node)
+            if node_id and status is not None:
+                current = dossier.reviews(project_id).get((document_id, node_id), {}).get("status", "")
+                status = "" if status == current else status
+            dossier.set_review(project_id, document_id, node_id, status, note)
+    except ValueError:
+        raise HTTPException(400, visitor.t("common.not_found")) from None
+    v = dossier.view(project_id)
+    card = next((d for group in v["documents"].values() for d in group if d["id"] == document_id), None)
+    if not request.headers.get("hx-request") or card is None:
+        return RedirectResponse(f"/p/{project_id}" + (f"#{card['anchor']}" if card else ""), status_code=303)
+    if card in v["documents"]["not_applicable"]:  # excluded by the user: it leaves the review list
+        return Response(status_code=204, headers={"HX-Redirect": f"/p/{project_id}"})
+    return render(request, "project_doc.html", p=v["project"], d=card, v=v)
 
 
 @router.get("/p/{project_id}/changes", response_class=HTMLResponse)

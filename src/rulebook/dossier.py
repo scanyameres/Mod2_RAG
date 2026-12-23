@@ -15,7 +15,12 @@ The dossier is the persistent object a project is built around (docs/rethink/03_
    Section choices vary between runs (experiment E4), so sections are stored and shown as a
    reading list, never as verdicts. Re-running replaces the decisions of each document.
 4. **Gaps** (`find_gaps`): one call lists the regulations the project needs that the library lacks.
-5. **What changed** (`set_fact`): changing a fact records a change and re-runs the triage with
+5. **Review** (`set_review`, no model): the user's own work on the dossier. Each section of the
+   reading list is marked "complies", "action" (needs action) or "not_relevant", with a note;
+   a document marked "to check" gets the user's call ("applies" / "not_relevant"), which
+   overrides the model's verdict on the page, in the report and in Ask's search. Reviews are
+   kept when the analysis is redone (a section that leaves the reading list keeps its review).
+6. **What changed** (`set_fact`): changing a fact records a change and re-runs the triage with
    each document's previous decision as an anchor (so only what the fact affects moves); the
    decisions before and after are compared and stored as the change's diff.
 
@@ -72,6 +77,9 @@ REGION_LABELS = {"es/ct": "dossier.catalonia"}  # Jurisdictions offered for new 
 MIN_QUOTE_CHARS = 15  # A shorter "exclusion quote" proves nothing.
 CONTEXT_SECTIONS_PER_DOCUMENT = 25  # Sections listed per document in the Ask agent's context.
 DEMO_FILE = settings.PROJECT_ROOT / "samples" / "demo_project.json"
+SECTION_STATUSES = ("complies", "action", "not_relevant")  # '' = still to review
+DOCUMENT_CALLS = ("applies", "not_relevant")  # the user's call on a "to check" document
+MAX_REVIEW_NOTE = 2000  # characters of a review note
 
 
 def _now() -> str:
@@ -654,25 +662,83 @@ def changes(project_id: int) -> list[dict]:
     return [{**dict(r), "diff": json.loads(r["diff"])} for r in rows]
 
 
+# --------------------------------------------------------------------------- the user's review
+
+
+def reviews(project_id: int) -> dict[tuple[str, int], dict]:
+    """(document_id, node_id) → {status, note, updated_at}; node_id 0 is the document."""
+    with db.app() as con:
+        rows = con.execute("SELECT * FROM reviews WHERE project_id=?", (project_id,)).fetchall()
+    return {(r["document_id"], r["node_id"]): {"status": r["status"], "note": r["note"], "updated_at": r["updated_at"]}
+            for r in rows}
+
+
+def set_review(project_id: int, document_id: str, node_id: int, status: str | None = None,
+               note: str | None = None) -> None:
+    """Mark a section (node_id > 0) or a "to check" document (node_id 0); None leaves a value as it is.
+
+    Raises ValueError for a status that does not fit, or a section that is not on the document's
+    reading list (or a document the dossier does not hold).
+    """
+    decision = decisions(project_id).get(document_id)
+    if decision is None or (node_id and node_id not in decision["sections"]):
+        raise ValueError("not in this dossier")
+    allowed = SECTION_STATUSES if node_id else DOCUMENT_CALLS
+    if status is not None and status not in ("", *allowed):
+        raise ValueError(f"unknown status {status!r}")
+    current = reviews(project_id).get((document_id, node_id), {"status": "", "note": ""})
+    status = current["status"] if status is None else status
+    note = current["note"] if note is None else note.strip()[:MAX_REVIEW_NOTE]
+    with db.app() as con:
+        if not status and not note:
+            con.execute("DELETE FROM reviews WHERE project_id=? AND document_id=? AND node_id=?",
+                        (project_id, document_id, node_id))
+        else:
+            con.execute("INSERT INTO reviews (project_id, document_id, node_id, status, note, updated_at) "
+                        "VALUES (?,?,?,?,?,?) ON CONFLICT (project_id, document_id, node_id) "
+                        "DO UPDATE SET status=excluded.status, note=excluded.note, updated_at=excluded.updated_at",
+                        (project_id, document_id, node_id, status, note, _now()))
+        _touch(con, project_id)
+
+
+def _effective(verdict: str, call: str) -> str:
+    """The verdict shown: the user's call on a "to check" document wins over the model's."""
+    if verdict == "check" and call in DOCUMENT_CALLS:
+        return "applies" if call == "applies" else "not_applicable"
+    return verdict
+
+
 # --------------------------------------------------------------------------- reading the dossier
 
 
 def view(project_id: int) -> dict:
     """Everything the dossier page and the report show, with titles from the library.
 
-    {project, facts, missing, unconfirmed, documents: {verdict: [doc]}, gaps, counts, analysed}, where
-    doc = {id, title, corpus_id, reason, quote, facts_used, sections: [outline node]} (sections in document order).
+    {project, facts, missing, unconfirmed, documents: {verdict: [doc]}, gaps, counts, review, analysed}, where
+    doc = {id, anchor, title, corpus_id, verdict (the model's), call (the user's), reason, quote, facts_used,
+    sections: [outline node + review], progress} (sections in document order), grouped by the
+    effective verdict (`_effective`). `review` and each doc's `progress` count the sections of
+    the documents that apply: {total, complies, action, not_relevant, pending, done, percent}.
     """
     groups: dict[str, list] = {v: [] for v in VERDICTS}
     section_count = 0
+    marks = reviews(project_id)
+    overall = _progress([])
     for document_id, d in decisions(project_id).items():
         doc = library.document(document_id) or {"title": document_id, "corpus_id": ""}
         chosen = set(d["sections"])
-        sections = [n for n in library.outline(document_id, settings.TRIAGE_OUTLINE_DEPTH) if n["id"] in chosen]
-        section_count += len(sections)
-        groups[d["verdict"]].append({"id": document_id, "title": doc["title"], "corpus_id": doc.get("corpus_id", ""),
-                                     "reason": d["reason"], "quote": d["quote"], "facts_used": d["facts_used"],
-                                     "sections": sections})
+        sections = [{**n, "review": marks.get((document_id, n["id"]), {"status": "", "note": ""})}
+                    for n in library.outline(document_id, settings.TRIAGE_OUTLINE_DEPTH) if n["id"] in chosen]
+        call = marks.get((document_id, 0), {}).get("status", "")
+        verdict = _effective(d["verdict"], call)
+        progress = _progress([s["review"]["status"] for s in sections])
+        if verdict != "not_applicable":
+            section_count += len(sections)
+            overall = _progress([], add=(overall, progress))
+        groups[verdict].append({"id": document_id, "anchor": _anchor(document_id), "title": doc["title"],
+                                "corpus_id": doc.get("corpus_id", ""), "verdict": d["verdict"], "call": call,
+                                "reason": d["reason"], "quote": d["quote"], "facts_used": d["facts_used"],
+                                "sections": sections, "progress": progress})
     for items in groups.values():
         items.sort(key=lambda x: (x["corpus_id"], x["title"]))
     all_facts, all_gaps = facts(project_id), gaps(project_id)
@@ -684,8 +750,36 @@ def view(project_id: int) -> dict:
         "documents": groups,
         "gaps": all_gaps,
         "counts": {**{v: len(groups[v]) for v in VERDICTS}, "sections": section_count, "gaps": len(all_gaps)},
+        "review": overall,
         "analysed": any(groups.values()),
     }
+
+
+def _anchor(document_id: str) -> str:
+    """A short id for a document's element on the page (document ids hold spaces and slashes)."""
+    import hashlib
+
+    return "d" + hashlib.sha1(document_id.encode()).hexdigest()[:10]
+
+
+def _progress(statuses: list[str], add: tuple[dict, dict] | None = None) -> dict:
+    """Counts of a list of section statuses, or the sum of two such counts."""
+    keys = ("complies", "action", "not_relevant", "pending")
+    if add:
+        counts = {k: add[0][k] + add[1][k] for k in keys}
+    else:
+        counts = {k: sum(1 for s in statuses if (s or "pending") == k) for k in keys}
+    total = sum(counts.values())
+    done = counts["complies"] + counts["not_relevant"]  # reviewed with nothing left to do
+    return {**counts, "total": total, "done": done, "reviewed": total - counts["pending"],
+            "percent": round(100 * (total - counts["pending"]) / total) if total else 0}
+
+
+def excluded_documents(project_id: int) -> set[str]:
+    """Document ids excluded by their own scope or by the user's call (Ask does not search them)."""
+    marks = reviews(project_id)
+    return {doc for doc, d in decisions(project_id).items()
+            if _effective(d["verdict"], marks.get((doc, 0), {}).get("status", "")) == "not_applicable"}
 
 
 def applicable_documents(project_id: int) -> list[str] | None:
@@ -693,7 +787,9 @@ def applicable_documents(project_id: int) -> list[str] | None:
     decided = decisions(project_id)
     if not decided:
         return None
-    return [doc for doc, d in decided.items() if d["verdict"] in ("applies", "check")]
+    marks = reviews(project_id)
+    return [doc for doc, d in decided.items()
+            if _effective(d["verdict"], marks.get((doc, 0), {}).get("status", "")) in ("applies", "check")]
 
 
 def context(project_id: int, lang: str) -> str:
@@ -726,8 +822,18 @@ def context(project_id: int, lang: str) -> str:
                     lines.append("  sections: " + "; ".join(f"{s['title'][:60]} [{s['id']}]" for s in shown)
                                  + (f"; … and {more} more (search the document)" if more > 0 else ""))
     if v["documents"]["not_applicable"]:
-        lines.append("Excluded documents (by their own scope):")
-        lines += [f"- {d['title']}: {d['reason']} Quote: \"{d['quote']}\"" for d in v["documents"]["not_applicable"]]
+        lines.append("Excluded documents (by their own scope, or by the user):")
+        lines += [f"- {d['title']}: " + (f"{d['reason']} Quote: \"{d['quote']}\"" if d["call"] != "not_relevant"
+                                         else "the user decided it does not apply.")
+                  for d in v["documents"]["not_applicable"]]
+    reviewed = [(d, s) for verdict in ("applies", "check") for d in v["documents"][verdict] for s in d["sections"]
+                if s["review"]["status"] == "action" or s["review"]["note"]]
+    if reviewed:  # the user's own findings: needs-action items and notes
+        lines.append("The user's review so far (sections marked as needing action, and notes):")
+        for d, s in reviewed[:40]:
+            note = s["review"]["note"][:200]
+            lines.append(f"- {d['title']} › {s['title'][:60]} [{s['id']}]: {s['review']['status'] or 'to review'}"
+                         + (f"; note: {note}" if note else ""))
     if v["gaps"]:
         lines.append("Not in the library (say so if asked about these): "
                      + "; ".join(f"{g['topic']} ({g['regulation']})" for g in v["gaps"]))
@@ -795,4 +901,24 @@ def load_demo(owner_id: int | None, session_id: str | None, lang: str = settings
         save_decision(project_id, d["document_id"], {"verdict": d["verdict"], "reason": _pick(d["reason"], lang),
                                                      "quote": d["quote"], "facts_used": d["facts_used"],
                                                      "sections": sections}, None)
+    _load_demo_reviews(project_id, snap.get("reviews", []), lang)
     return project_id
+
+
+def _load_demo_reviews(project_id: int, items: list[dict], lang: str) -> None:
+    """The demo's example review: sections found by title (skipped when the library changed)."""
+    for item in items:
+        decision = decisions(project_id).get(item["document_id"])
+        if decision is None:
+            continue
+        node_id = 0
+        if item.get("section"):
+            titles = {n["title"]: n["id"] for n in library.outline(item["document_id"], settings.TRIAGE_OUTLINE_DEPTH)
+                      if n["id"] in decision["sections"]}
+            node_id = titles.get(item["section"], -1)
+            if node_id == -1:
+                continue
+        try:
+            set_review(project_id, item["document_id"], node_id, item["status"], _pick(item.get("note", ""), lang))
+        except ValueError:
+            continue
