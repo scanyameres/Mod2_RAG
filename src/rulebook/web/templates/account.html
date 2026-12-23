@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ t('auth.account') }}{% endblock %}
+{% block main %}
+<main style="max-width:520px">
+<h1>{{ t('auth.account') }}</h1>
+<p>{{ visitor.user.name }} <span class="note">({{ visitor.user.username }})</span></p>
+<p class="note">{{ t('common.spent', spent=usd(visitor.spent()), limit=usd(visitor.limit())) }}</p>
+{% if saved %}<div class="flash ok" role="status">{{ t('auth.password_changed') }}</div>{% endif %}
+{% if error %}<div class="flash err" role="alert">{{ t(error) }}</div>{% endif %}
+<form method="post" action="/account/password" class="panel">
+<h2 style="font-size:16px;margin:0 0 6px">{{ t('auth.change_password') }}</h2>
+<label class="f" for="a-cur">{{ t('auth.current_password') }}</label>
+<input class="f" id="a-cur" name="current" type="password" autocomplete="current-password" required>
+<label class="f" for="a-new">{{ t('auth.new_password') }}</label>
+<input class="f" id="a-new" name="password" type="password" autocomplete="new-password" minlength="6" required>
+<p><button class="btn pri">{{ t('common.save') }}</button></p>
+</form>
+</main>
+{% endblock %}

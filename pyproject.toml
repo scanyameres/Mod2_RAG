@@ -1,0 +1,36 @@
+[project]
+name = "rulebook"
+version = "0.1.0"
+description = "Rulebook: find and check the regulations that apply to a project. Ask questions grounded in a project dossier, with every statement traced to the exact words on the page."
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "bcrypt>=4.3.0",
+    "fastapi>=0.168.0",
+    "fpdf2>=2.9.0",
+    "httpx>=0.28.1",
+    "itsdangerous>=2.2.0",
+    "jinja2>=3.1.6",
+    "markdown>=3.11.4",
+    "numpy>=2.3.0",
+    "openai>=3.57.0",
+    "pymupdf>=1.26.0",
+    "python-dotenv>=1.2.4",
+    "python-multipart>=0.0.20",
+    "uvicorn>=0.38.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.5,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[project.scripts]
+rulebook = "rulebook.web.app:main"

@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% import "ask_macros.html" as ui with context %}
+{% block title %}{{ conversation.title if conversation and conversation.title else t('ask.title') }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/ask.css">{% endblock %}
+{% block main %}
+<main id="ask-main" data-mermaid="{{ mermaid_url }}">
+<script type="application/json" id="ask-texts">{{ {
+  "stages": stage_labels, "stopped": t('ask.stopped'), "stopping": t('ask.stopping'),
+  "found": t('ask.step_found'), "offline": t('ask.offline'), "retry": t('common.retry'),
+  "page": t('ask.page_short'), "failed": t('common.fail_failed'), "diagram_failed": t('ask.diagram_failed'),
+  "tools": {"search_documentation": t('ask.tool_search_documentation'), "read_section": t('ask.tool_read_section'),
+            "read_passages": t('ask.tool_read_passages'), "calculate": t('ask.tool_calculate'),
+            "write_document": t('ask.tool_write_document'), "get_document_template": t('ask.tool_get_document_template'),
+            "draw_decision_diagram": t('ask.tool_draw_decision_diagram')}
+} | tojson_safe }}</script>
+
+<div class="crumb">{% if project %}<a href="/p/{{ project.id }}">{{ project.name }}</a> › {% endif %}{{ t('common.nav_ask') }}</div>
+<h1>{{ conversation.title if conversation and conversation.title else t('ask.title') }}</h1>
+
+<div class="grid ask-grid">
+<div class="ask-chat">
+<div class="row toolbar">
+<a class="btn" href="/ask{% if project %}?project={{ project.id }}{% endif %}">{{ t('ask.new_conversation') }}</a>
+<a class="btn" href="/history">{{ t('common.nav_history') }}</a>
+{% if conversation and messages %}
+<details class="menu"><summary class="btn">{{ t('ask.export') }}</summary>
+<div class="menu-list" role="menu">
+<a role="menuitem" href="/c/{{ conversation.id }}/export.md" title="{{ t('ask.export_md_help') }}">Markdown</a>
+<a role="menuitem" href="/c/{{ conversation.id }}/export.pdf" title="{{ t('ask.export_pdf_help') }}">PDF</a>
+<a role="menuitem" href="/c/{{ conversation.id }}/export.csv" title="{{ t('ask.export_csv_help') }}">CSV</a>
+<a role="menuitem" href="/c/{{ conversation.id }}/export.json" title="{{ t('ask.export_json_help') }}">JSON</a>
+</div></details>
+{% endif %}
+</div>
+
+<div class="chat" id="chat">
+{% if not messages and not run_id %}
+<div class="welcome">
+<p>{{ t('ask.welcome') }}</p>
+<p class="note">{{ t('ask.examples_intro') }}</p>
+<div class="examples">{% for key in examples %}<button type="button" class="btn example" data-example="{{ t(key) }}">{{ t(key) }}</button>{% endfor %}</div>
+</div>
+{% endif %}
+{% for m in messages %}{{ ui.message(m) }}{% endfor %}
+{% if run_id %}{% with conversation_id=conversation.id %}{% include "ask_live.html" %}{% endwith %}{% endif %}
+</div>
+
+{% if problem %}<div class="flash err" role="alert">{{ problem }}</div>{% endif %}
+<div id="no-corpora" class="flash warn {{ '' if not settings.corpora else 'hide' }}">{{ t('ask.no_corpora') }}</div>
+{% if over_limit %}<div class="flash warn" role="alert">{{ t('common.limit_reached', limit=usd(limit)) }}</div>{% endif %}
+<div id="ask-notice"></div>
+
+<form id="ask-form" class="ask-form" hx-post="{{ '/c/%d/messages' % conversation.id if conversation else '/ask' }}"
+      hx-target="#chat" hx-swap="beforeend">
+{% if project %}<input type="hidden" name="project_id" value="{{ project.id }}">{% endif %}
+<div class="ask">
+<label for="question" class="hide">{{ t('ask.question') }}</label>
+<textarea id="question" name="question" rows="2" maxlength="{{ max_question }}" required
+          placeholder="{{ t('ask.placeholder') }}" {% if over_limit %}disabled{% endif %}{% if prefill %} autofocus{% endif %}>{{ prefill }}</textarea>
+<button class="btn pri" {% if over_limit %}disabled{% endif %}>{{ t('ask.send') }}</button>
+</div>
+
+<details class="knobs">
+<summary>{{ t('ask.settings_title') }} <span class="note">· {{ settings_line(settings) }}</span></summary>
+<fieldset {% if conversation %}hx-post="/c/{{ conversation.id }}/settings" hx-trigger="change" hx-swap="none"{% endif %}>
+<legend class="hide">{{ t('ask.settings_title') }}</legend>
+<div class="knob-grid">
+<label class="f" for="k-model">{{ t('ask.model') }}</label>
+<select class="f" id="k-model" name="model" title="{{ t('ask.model_help') }}">
+{% for m in models %}<option value="{{ m }}" {% if m == settings.model %}selected{% endif %}>{{ m.split('/') | last }}{% set est = answer_estimate(m) %}{% if est %} · {{ t('ask.per_answer', cost=usd(est)) }}{% endif %}</option>{% endfor %}
+</select>
+<label class="f" for="k-topk">{{ t('ask.top_k', max=top_k_max) }}: <output id="o-topk">{{ settings.top_k }}</output></label>
+<input id="k-topk" type="range" name="top_k" min="1" max="{{ top_k_max }}" value="{{ settings.top_k }}"
+       title="{{ t('ask.top_k_help') }}" oninput="document.getElementById('o-topk').value=this.value">
+<label class="f" for="k-searches">{{ t('ask.max_searches', max=searches_max) }}: <output id="o-searches">{{ settings.max_searches }}</output></label>
+<input id="k-searches" type="range" name="max_searches" min="1" max="{{ searches_max }}" value="{{ settings.max_searches }}"
+       title="{{ t('ask.max_searches_help') }}" oninput="document.getElementById('o-searches').value=this.value">
+</div>
+<label class="check" title="{{ t('ask.hybrid_help') }}"><input type="checkbox" name="hybrid" {% if settings.hybrid %}checked{% endif %}> {{ t('ask.hybrid') }}</label>
+<p class="note" style="margin:10px 0 4px">{{ t('ask.corpora') }}</p>
+{% for c in corpora %}
+<label class="check" title="{{ c.text(lang) }}"><input type="checkbox" name="corpora" value="{{ c.id }}" {% if c.id in settings.corpora %}checked{% endif %}> {{ c.label(lang) }}</label>
+{% endfor %}
+</fieldset>
+</details>
+</form>
+
+<div class="costline note">
+<span>{{ t('ask.cost_line', cost=usd(chat_cost), tokens=((chat_tokens) | num), spent=usd(spent), limit=usd(limit)) }}</span>
+{% if usage %}
+<details><summary>{{ t('ask.cost_details') }}</summary>
+<p>{{ t('ask.cost_explanation') }}</p>
+<ul>{% for u in usage %}<li>{{ t('ask.cost_model_line', model=u.model, cost=usd(u.cost), requests=u.requests, input=((u.input_tokens or 0) | num), output=((u.output_tokens or 0) | num)) }}</li>{% endfor %}</ul>
+{% if unpriced %}<p>{{ t('ask.cost_unpriced', count=unpriced) }}</p>{% endif %}
+</details>
+{% endif %}
+</div>
+<p class="note">{{ t('common.not_legal_advice') }}</p>
+</div>
+
+<aside class="zone ask-side">
+{% if project %}
+<div class="context">
+<h3>{{ t('ask.context_title') }}</h3>
+<p class="note">{{ t('ask.context_text', name=project.name) }}</p>
+<p><a href="/p/{{ project.id }}">{{ t('ask.open_dossier') }}</a></p>
+</div>
+{% endif %}
+
+<h3>{{ t('ask.flow_title') }}</h3>
+{{ ui.flow_diagram(flow_nodes, live=True) }}
+
+<div class="tabs" role="tablist">
+{% for id, key in (('document', 'ask.tab_document'), ('diagrams', 'ask.tab_diagrams'), ('references', 'ask.tab_references'), ('input', 'ask.tab_input')) %}
+{% set version = {'document': (workspace.document or '') | length ~ '/' ~ (workspace.document_title or ''),
+                  'diagrams': (workspace.diagrams or []) | length, 'references': (workspace.sources or []) | length,
+                  'input': (workspace.project_files or []) | length ~ '/' ~ (workspace.project_notes or '') | length}[id] %}
+<button type="button" role="tab" data-t="tab-{{ id }}" data-v="{{ version }}" data-new="{{ t('ask.tab_new') }}" aria-selected="{{ 'true' if tab == id else 'false' }}">{{ t(key) }}{% if id == 'references' and workspace.sources %} ({{ workspace.sources | length }}){% endif %}{% if id == 'input' and (workspace.project_files or workspace.project_notes) %} ●{% endif %}</button>
+{% endfor %}
+</div>
+
+<section id="tab-document" class="tabpanel {{ '' if tab == 'document' else 'hide' }}">
+{% if workspace.document %}
+<div class="row" style="justify-content:flex-end">
+<a class="btn" href="/c/{{ conversation.id }}/document.md" title="{{ t('ask.download_md_help') }}">Markdown</a>
+<a class="btn" href="/c/{{ conversation.id }}/document.pdf" title="{{ t('ask.download_pdf_help') }}">PDF</a>
+</div>
+<h2 class="doc-title">{{ workspace.document_title }}</h2>
+<div class="md">{{ md(workspace.document, passage_ids) }}</div>
+{% set refs = workspace.cited_in_document() %}
+{% if refs %}<div class="refs"><h3 class="note">{{ t('ask.references') }}</h3>{% for s in refs %}{{ ui.reference(s) }}{% endfor %}</div>{% endif %}
+{% else %}
+<p class="note">{{ t('ask.document_empty') }}</p>
+{% endif %}
+</section>
+
+<section id="tab-diagrams" class="tabpanel {{ '' if tab == 'diagrams' else 'hide' }}">
+{% for d in workspace.diagrams | reverse %}
+{% set index = workspace.diagrams | length - loop.index %}
+<div class="diagram">
+<div class="row" style="justify-content:space-between"><h3>{{ d.title }}</h3>
+<a class="btn" href="/c/{{ conversation.id }}/diagrams/{{ index }}.mmd" title="{{ t('ask.download_mermaid_help') }}">Mermaid</a></div>
+<pre class="mermaid-src hide">{{ mermaid[index] }}</pre>
+<div class="mermaid-out note">{{ t('ask.diagram_loading') }}</div>
+</div>
+{% else %}
+<p class="note">{{ t('ask.diagrams_empty') }}</p>
+{% endfor %}
+{% if workspace.diagrams %}<p class="note">{{ t('ask.diagram_legend') }}</p>{% endif %}
+</section>
+
+<section id="tab-references" class="tabpanel {{ '' if tab == 'references' else 'hide' }}">
+{% for s in workspace.sources_by_number() %}{{ ui.reference(s) }}{% else %}<p class="note">{{ t('ask.references_empty') }}</p>{% endfor %}
+</section>
+
+<section id="tab-input" class="tabpanel {{ '' if tab == 'input' else 'hide' }}">
+<p class="note">{{ t('ask.input_help') }}</p>
+{% for name, text in workspace.project_files.items() %}
+<form method="post" action="/c/{{ conversation.id }}/files/remove" class="row file-row">
+<span><strong>{{ name }}</strong> <span class="note">{{ t('ask.characters', count=((text | length) | num)) }}</span></span>
+<input type="hidden" name="name" value="{{ name }}">
+<button class="btn" title="{{ t('ask.remove_file') }}">{{ t('common.delete') }}</button>
+</form>
+{% endfor %}
+{% if input_cut %}<div class="flash warn">{{ t('ask.input_cut', limit=max_input) }}</div>{% endif %}
+<form method="post" action="/ask/input" enctype="multipart/form-data">
+<input type="hidden" name="conversation_id" value="{{ conversation.id if conversation else '' }}">
+{% if project %}<input type="hidden" name="project_id" value="{{ project.id }}">{% endif %}
+<label class="f" for="files">{{ t('ask.files', types=allowed) }}</label>
+<p class="note">{{ t('ask.input_limits', count=max_files, limit=max_input) }}</p>
+<input id="files" type="file" name="files" multiple accept="{{ allowed }}">
+<label class="f" for="notes">{{ t('ask.notes') }}</label>
+<textarea class="f" id="notes" name="notes" rows="4" maxlength="{{ max_notes }}" placeholder="{{ t('ask.notes_placeholder') }}">{{ workspace.project_notes }}</textarea>
+<button class="btn pri" style="margin-top:8px">{{ t('common.save') }}</button>
+</form>
+</section>
+</aside>
+</div>
+</main>
+{% endblock %}
+{% block scripts %}<script src="/static/ask.js" defer></script>{% endblock %}

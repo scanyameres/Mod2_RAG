@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rules dossier mockups</title>
+<meta name="claude:search" content="Clickable mockups of a compliance assistant for regulated projects. A professional opens a project dossier, sees every regulation section that applies with its reason, checks requirements against the original text highlighted on the page, asks questions, sees what changes when a project fact changes, and drafts a report. Blueprint-like screens in white and cobalt.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#111318,#e8ebf3);--mute:light-dark(#555b66,#a3aab8);
+--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#d9deea,#262e48);--cob:light-dark(#1240e0,#7d9bff);--cobink:#fff;
+--chk:light-dark(#a34a00,#ffb36b);--chkbg:light-dark(#fff1e0,#33230f);--ok:light-dark(#0b6b4f,#6fd6b3);--okbg:light-dark(#e2f5ee,#0f2a22);
+--no:light-dark(#b0141f,#ff8a92);--nobg:light-dark(#fde7e9,#3a1418);--na:light-dark(#6b7280,#8b93a3);--hl:light-dark(#ffe27a,#6b5a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:30px}h2{font-size:20px}h3{font-size:16px}
+a{color:var(--cob)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--cob);outline-offset:2px}
+.top{display:flex;align-items:center;gap:16px;padding:0 max(2vw,16px);height:56px;background:var(--cob);color:var(--cobink);position:sticky;top:0;z-index:5}
+.top b{font-family:"Space Grotesk";font-size:17px;white-space:nowrap}
+.top nav{display:flex;gap:4px;overflow-x:auto;flex:1}
+.top nav a{color:#fff;text-decoration:none;padding:8px 12px;border-radius:8px;white-space:nowrap;opacity:.85;min-height:40px;display:flex;align-items:center}
+.top nav a[aria-current]{background:rgba(255,255,255,.18);opacity:1}
+.top .me{font-size:13px;opacity:.9;white-space:nowrap}
+main{max-width:1320px;margin:0 auto;padding:20px max(2vw,16px) 48px}
+.note{font-size:13px;color:var(--mute)}
+.crumb{font-size:13px;color:var(--mute);margin-bottom:6px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:20px;margin-top:16px}
+@media(max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg)}
+.zone{background:var(--zone);border-radius:12px;padding:16px}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:9px 14px;min-height:40px}
+.btn.pri{background:var(--cob);border-color:var(--cob);color:#fff}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.p-app{background:var(--zone);color:var(--cob)}.p-chk{background:var(--chkbg);color:var(--chk)}.p-ok{background:var(--okbg);color:var(--ok)}.p-no{background:var(--nobg);color:var(--no)}.p-na{background:transparent;color:var(--na);border:1px solid var(--line)}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
+.fact{background:var(--zone);border-radius:10px;padding:8px 12px}
+.fact small{display:block;color:var(--mute);font-size:12.5px}
+.fact strong{font-size:15px}
+.fact.miss{background:var(--chkbg)}
+.fact.miss strong{color:var(--chk)}
+.fact.der{background:transparent;border:1px dashed var(--line)}
+.stat{display:flex;gap:28px;flex-wrap:wrap;margin:14px 0 4px}
+.stat div{font-size:13px;color:var(--mute)}.stat strong{display:block;font:600 28px/1.1 "Space Grotesk";color:var(--ink)}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.doc{border-top:1px solid var(--line);padding:12px 0}
+.doc>button{all:unset;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;width:100%;align-items:center}
+.doc>button:focus-visible{outline:2px solid var(--cob)}
+.doc .why{font-size:13.5px;color:var(--mute);margin-top:2px}
+.secs{margin:8px 0 0 0;padding:0;list-style:none}
+.secs li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:7px 10px;border-radius:8px;align-items:center}
+.secs li:hover{background:var(--zone)}
+.secs a{text-decoration:none;color:var(--ink)}
+.secs .pg{color:var(--mute);font-size:12.5px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-top:18px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 14px;border-bottom:2px solid transparent;min-height:44px;white-space:nowrap}
+.tabs button[aria-selected=true]{border-color:var(--cob);color:var(--cob);font-weight:600}
+.page{background:#fff;color:#1a1a1a;border:1px solid var(--line);border-radius:8px;padding:22px 22px 30px;font:12.5px/1.55 Arial,sans-serif;box-shadow:0 6px 24px rgba(10,20,60,.08)}
+.page .hd{display:flex;justify-content:space-between;color:#777;font-size:11px;border-bottom:1px solid #ddd;padding-bottom:6px;margin-bottom:10px}
+.page .cm{font-size:11px;color:#444;border-left:3px solid #c9ced8;padding-left:8px;margin:8px 0}
+.page mark{background:#ffe27a;color:inherit;padding:1px 0;box-shadow:0 0 0 2px #ffe27a}
+.viewer .tools{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap}
+.req{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px}
+.req.on{border-color:var(--cob);box-shadow:0 0 0 1px var(--cob)}
+.req q{display:block;font-size:13.5px;color:var(--mute);margin-top:6px;quotes:"“" "”"}
+.req .calc{margin-top:8px;font-size:13.5px;background:var(--zone);border-radius:8px;padding:8px 10px}
+.req .calc code{font-size:13px}
+.chat{display:flex;flex-direction:column;gap:14px;margin-top:12px}
+.msg.u{align-self:flex-end;background:var(--zone);border-radius:12px 12px 2px 12px;padding:10px 14px;max-width:80%}
+.msg.a{max-width:760px}
+.cite{all:unset;cursor:pointer;display:inline-block;font-size:12px;font-weight:600;background:var(--zone);color:var(--cob);border-radius:5px;padding:0 6px;margin:0 1px}
+.cite:focus-visible{outline:2px solid var(--cob)}
+.status{font-size:13px;color:var(--mute);display:flex;gap:8px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--cob);animation:p 1s infinite alternate}
+@keyframes p{from{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.dot{animation:none}}
+.ask{display:flex;gap:8px;margin-top:16px}
+.ask input{flex:1;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--bg);min-height:46px}
+.diff li{margin:6px 0}
+.chg{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.chg .arrow{color:var(--mute)}
+@media(max-width:600px){.chg{grid-template-columns:minmax(0,1fr) auto}.chg .arrow,.chg .from{display:none}}
+.doccard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 0;border-top:1px solid var(--line)}
+.tree{font-size:13.5px;line-height:1.9}
+.tree .j{font-weight:600}
+.tree .i1{padding-left:18px}.tree .i2{padding-left:36px}.tree .i3{padding-left:54px}
+.report{max-width:780px;margin:16px auto 0;background:#fff;color:#1a1a1a;border:1px solid var(--line);border-radius:8px;padding:clamp(18px,4vw,48px);font-size:15px}
+.report h2{font-size:22px;margin:18px 0 6px}.report h3{margin:14px 0 4px}
+.report table{border-collapse:collapse;width:100%;font-size:13.5px}
+.report td,.report th{border-bottom:1px solid #e2e5ea;padding:6px 8px;text-align:left;vertical-align:top}
+.scroll{overflow-x:auto}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.hide{display:none!important}
+.drawer{position:fixed;inset:56px 0 0 auto;width:min(480px,100%);background:var(--bg);border-left:1px solid var(--line);padding:16px;overflow:auto;box-shadow:-12px 0 32px rgba(10,20,60,.12);z-index:6}
+.kbd{font-size:12px;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header class="top">
+<b>Rulebook</b>
+<nav aria-label="Screens">
+<a href="#projects">Projects</a>
+<a href="#ask">Ask</a>
+<a href="#dossier">Dossier</a>
+<a href="#section">Section check</a>
+<a href="#change">What changed</a>
+<a href="#report">Report</a>
+<a href="#library">Library (admin)</a>
+</nav>
+<span class="me">EN · ES · CA · DE &nbsp; Admin</span>
+</header>
+
+<!-- ============ PROJECTS ============ -->
+<main id="v-projects" class="hide">
+<div class="row" style="justify-content:space-between">
+<h1>Your projects</h1>
+<button class="btn pri" id="newp">New project</button>
+</div>
+<p class="note">Sample projects with invented briefs; all values on these screens are illustrative.</p>
+<div id="newbox" class="zone hide" style="margin-top:12px">
+<h2>Describe the project</h2>
+<p class="note">Paste or drop a brief. The facts that decide which rules apply are taken from it; you confirm them in the next step.</p>
+<label for="brief" class="note">Brief</label>
+<textarea id="brief" rows="5" style="width:100%;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)">New office building in Terrassa, ground floor + 4, basement car park for about 30 cars, café open to the public on the ground floor, about 4,000 m², 300 people, reinforced concrete, PV on an accessible roof.</textarea>
+<div class="row" style="margin-top:8px"><button class="btn">Attach files</button><a class="btn pri" href="#dossier" style="text-decoration:none">Create and analyse</a><span class="note">Analysis ≈ 15 s · ≈ $0.02</span></div>
+</div>
+<div class="panel" style="margin-top:16px" id="plist"></div>
+</main>
+
+<!-- ============ DOSSIER ============ -->
+<main id="v-dossier" class="hide">
+<div class="crumb">Projects › Office building, Terrassa</div>
+<div class="row" style="justify-content:space-between">
+<h1>Office building, Terrassa</h1>
+<div class="row"><a class="btn" href="#ask" style="text-decoration:none">Ask about this project</a><a class="btn pri" href="#report" style="text-decoration:none">Draft compliance report</a></div>
+</div>
+<p class="note">Sample project · invented brief · scope: Terrassa ⊂ Catalonia ⊂ Spain · building · dashed facts are derived from the library's own tables, with their source</p>
+
+<form class="ask" onsubmit="event.preventDefault();location.hash='#ask'"><label for="q2" class="hide">Question</label><input id="q2" placeholder="Ask about this project — the dossier below is the assistant's context" autocomplete="off"><button class="btn pri">Ask</button></form>
+<div class="facts" id="facts"></div>
+
+<div id="run" class="zone" style="margin-top:14px">
+<div class="row" style="justify-content:space-between">
+<div class="status"><span class="dot" id="rdot"></span><span id="rtext">Analysing… reading the map of 16 documents</span></div>
+<span class="note" id="rcost"></span>
+</div>
+<div class="bar" style="margin-top:8px"><i id="rbar" style="width:0;background:var(--cob)"></i></div>
+</div>
+
+<div class="stat">
+<div><strong id="s-docs">–</strong>documents apply</div>
+<div><strong id="s-secs">–</strong>sections apply</div>
+<div><strong id="s-chk">–</strong>need a fact or a check</div>
+<div><strong>5</strong>documents excluded, with reasons</div>
+<div><strong style="color:var(--chk)">11</strong>topics not in the library</div>
+</div>
+
+<div class="tabs" role="tablist">
+<button role="tab" aria-selected="true" data-t="t-map">What applies</button>
+<button role="tab" aria-selected="false" data-t="t-gaps">Not in the library</button>
+<button role="tab" aria-selected="false" data-t="t-out">Excluded</button>
+</div>
+<div class="grid">
+<div>
+<div id="t-map"></div>
+<div id="t-gaps" class="hide"></div>
+<div id="t-out" class="hide"></div>
+</div>
+<aside class="panel">
+<h3>Why a section is on this list</h3>
+<p class="note">Every section of every document in scope gets a decision with its reason, stored so the same facts always show the same dossier. “Not applicable” needs a quoted exclusion from the document itself; anything without one is “to check”, never silently dropped.</p>
+<div class="legend"><span class="pill p-app">Applies</span><span class="pill p-chk">To check</span><span class="pill p-ok">Complies</span><span class="pill p-no">Does not comply</span><span class="pill p-na">Not applicable</span></div>
+<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+<h3>Decisive facts still missing</h3>
+<p class="note">Answering these settles 23 sections marked “to check”.</p>
+<label class="note" for="f-zone">POUM zone of the plot</label>
+<select id="f-zone" class="btn" style="width:100%;margin:4px 0 10px"><option>Not known yet</option><option>Clau 4 — Tertiary (example)</option><option>Clau 3a</option></select>
+<label class="note" for="f-h">Evacuation height (m)</label>
+<input id="f-h" class="btn" style="width:100%;margin-top:4px;font-size:16px" placeholder="e.g. 15.2">
+</aside>
+</div>
+</main>
+
+<!-- ============ SECTION CHECK ============ -->
+<main id="v-section" class="hide">
+<div class="crumb">Office building, Terrassa › CTE DB SI · Fire safety › SI 3 Evacuation of occupants</div>
+<div class="row" style="justify-content:space-between">
+<h1>SI 3 · Evacuation of occupants <span class="pill p-na" style="vertical-align:middle">phase 2</span></h1>
+<span class="pill p-app">Applies — use: office, new building</span>
+</div>
+<p class="note">Requirements extracted once from the normative text (commentary set apart) and checked against this project's facts. Click one to see it on the page.</p>
+<div class="grid">
+<div id="reqs"></div>
+<aside class="viewer">
+<div class="tools"><strong id="vtitle">Dcc Seguridad en caso de Incendio · p. 47</strong><span class="row"><button class="btn" aria-label="Previous page">‹</button><button class="btn" aria-label="Next page">›</button><button class="btn">Open document</button></span></div>
+<div class="page" id="pdfpage"></div>
+<p class="note" style="margin-top:8px">The highlighted words are the exact source. Grey indented text is the ministry's commentary, shown but never counted as a rule.</p>
+</aside>
+</div>
+</main>
+
+<!-- ============ ASK ============ -->
+<main id="v-ask" class="hide">
+<div class="crumb">Office building, Terrassa › Ask</div>
+<h1>Ask about this project</h1>
+<div class="grid">
+<div>
+<p class="note">The assistant starts from the sections that apply to this project and reads them whole. Citations open the page beside the answer.</p>
+<div class="chat" id="chat"></div>
+<form class="ask" id="askf"><label for="q" class="hide">Question</label><input id="q" placeholder="Ask in any language, e.g. Do the stairs need to be protected?" autocomplete="off"><button class="btn pri">Ask</button></form>
+<p class="note">Answers come only from the library; they are information, not legal advice. All values on these screens are illustrative.</p>
+</div>
+<aside class="zone">
+<h3>Context of every answer</h3>
+<p class="note">Office building, Terrassa · new · office + café · ≈ 4,000 m² · ≈ 300 people</p>
+<p><strong>11</strong> documents · <strong>341</strong> sections apply · <span class="pill p-chk">23 to check</span></p>
+<p class="note">Missing facts that would sharpen answers:</p>
+<ul class="note" style="padding-left:18px;margin:0"><li>Evacuation height</li><li>POUM zone (clau)</li><li>Licence application date (decides the edition)</li></ul>
+<p style="margin-top:12px"><a href="#dossier">Open the dossier</a></p>
+<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+<h3>Not in the library</h3>
+<p class="note">Questions about workplace toilets, concrete design or electrical installations get “not in the library”, with the regulation to add.</p>
+</aside>
+</div>
+</main>
+
+<!-- ============ CHANGE ============ -->
+<main id="v-change" class="hide">
+<div class="crumb">Office building, Terrassa › History</div>
+<h1>Evacuation height: not set → 15.2 m</h1>
+<p class="note">Changed today by you · the 4 decisions that used this fact were redone in 2 s · the other 337 stayed exactly as they were</p>
+<div class="panel" style="margin-top:14px" id="changes"></div>
+<div class="row" style="margin-top:14px"><button class="btn">Undo this change</button><a href="#dossier" class="btn pri" style="text-decoration:none">Back to the dossier</a></div>
+</main>
+
+<!-- ============ REPORT ============ -->
+<main id="v-report" class="hide">
+<div class="row" style="justify-content:space-between">
+<div><div class="crumb">Office building, Terrassa › Deliverables</div><h1>Compliance report</h1></div>
+<div class="row"><select class="btn" aria-label="Template"><option>Compliance report</option><option>Building permit request</option><option>Site visit report</option></select><button class="btn">Copy</button><button class="btn pri">Export PDF / DOCX</button></div>
+</div>
+<p class="note">Drafted from the dossier: every row is a decision or a finding, every number has its source. Edit freely; the draft remembers which parts you wrote.</p>
+<article class="report">
+<h2 style="margin-top:0">Compliance report — new office building, Terrassa</h2>
+<p style="color:#555;font-size:13px">Draft · sample project · library as of 23 Dec 2026</p>
+<h3>1. Project</h3>
+<p>New office building, ground floor + 4, one basement car park (≈ 30 spaces), café open to the public, ≈ 4,000 m², ≈ 300 occupants, reinforced concrete structure, PV on an accessible roof.</p>
+<h3>2. Applicable regulations</h3>
+<p>11 documents apply (CTE SE, SE-AE, SE-C, SI, SUA, HE, HR, HS; RITE; Codi d'accessibilitat de Catalunya; POUM Terrassa). Excluded: SE-A, SE-M, SE-F (no steel, timber or load-bearing masonry), RSCIEI (not industrial), Decret 141/2012 (no dwellings).</p>
+<h3>3. Compliance by requirement (extract)</h3>
+<div class="scroll"><table>
+<tr><th>Requirement</th><th>Required</th><th>Project</th><th>Status</th><th>Source</th></tr>
+<tr><td>Width of evacuation stair (protected)</td><td>capacity ≥ 300 p.</td><td>1.20 m, 5 floors</td><td><span class="pill p-ok">Complies</span></td><td>SI 3, Table 4.2, p. 47</td></tr>
+<tr><td>Stair protection, office use</td><td>protected if h &gt; 14 m</td><td>h = 15.2 m</td><td><span class="pill p-chk">To check</span></td><td>SI 3, Table 5.1, p. 48</td></tr>
+<tr><td>Fire resistance, car park under other use</td><td>R 120</td><td>not given</td><td><span class="pill p-chk">To check</span></td><td>SI 6, Table 3.1, p. 64</td></tr>
+<tr><td>Renewable electricity (HE 5)</td><td>applies &gt; 1,000 m²</td><td>4,000 m², PV</td><td><span class="pill p-app">Applies</span></td><td>HE 5, §1, p. 52</td></tr>
+</table></div>
+<h3>4. Open points</h3>
+<p>POUM zone of the plot not confirmed (decides height and setbacks). Workplace sanitary provision is in RD 486/1997, which is not in the library.</p>
+<h3>5. Conclusion</h3>
+<p>Draft for the project team. The official texts are binding; check them before signing.</p>
+</article>
+</main>
+
+<!-- ============ LIBRARY ============ -->
+<main id="v-library" class="hide">
+<div class="row" style="justify-content:space-between">
+<h1>Library</h1>
+<button class="btn pri" id="addd">Add document</button>
+</div>
+<p class="note">Admin view. Users see the same list without the buttons.</p>
+<div id="addbox" class="zone hide" style="margin-top:12px">
+<h2>Ingest “Reglament electrotècnic de baixa tensió.pdf”</h2>
+<p class="note">Example upload</p>
+<div class="facts">
+<div class="fact"><small>Pages</small><strong>312</strong></div>
+<div class="fact"><small>Structure</small><strong>bookmarks, 6 levels</strong></div>
+<div class="fact"><small>Corpus</small><strong>Spain · building</strong></div>
+<div class="fact"><small>Kind</small><strong>binding</strong></div>
+<div class="fact"><small>Edition</small><strong>RD 842/2002</strong></div>
+<div class="fact"><small>Estimated cost</small><strong>≈ $0.80</strong></div>
+</div>
+<div class="row" style="margin-top:10px"><button class="btn pri">Ingest (runs in the background)</button><button class="btn">Cancel</button></div>
+</div>
+<div class="grid">
+<div class="panel"><h2>Documents</h2><div id="docs"></div></div>
+<aside class="panel">
+<h2>Corpora by jurisdiction</h2>
+<p class="note">A project uses every corpus on its location's path.</p>
+<div class="tree">
+<div class="j">EU</div>
+<div class="i1 j">Spain · building <span class="note">13 documents</span></div>
+<div class="i2 j">Catalonia · building <span class="note">2</span></div>
+<div class="i3 j">Terrassa · planning <span class="note">1</span></div>
+<div class="i3">Barcelona · planning <span class="note">not yet</span></div>
+<div class="i1">Germany · building <span class="note">not yet</span></div>
+<div>Other domains: food safety, machinery … <span class="note">a domain pack each</span></div>
+</div>
+<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+<h3>Most requested gaps</h3>
+<p class="note">Regulations projects needed but the library lacks, counted over all projects.</p>
+<ol class="note" style="padding-left:18px"><li>RD 486/1997 workplaces — 3 projects</li><li>Código Estructural (concrete) — 3</li><li>REBT low voltage — 2</li></ol>
+</aside>
+</div>
+</main>
+
+<div class="drawer hide" id="drawer" role="dialog" aria-label="Source">
+<div class="row" style="justify-content:space-between;margin-bottom:8px"><strong id="dtitle"></strong><button class="btn" id="dclose">Close</button></div>
+<div class="page" id="dpage"></div>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P={app:['p-app','Applies'],chk:['p-chk','To check'],ok:['p-ok','Complies'],no:['p-no','Does not comply'],na:['p-na','Not applicable']};
+const pill=k=>`<span class="pill ${P[k][0]}">${P[k][1]}</span>`;
+
+const projects=[
+ ['Office building, Terrassa','Updated today','11 documents · 341 sections · 23 to check'],
+ ['Hotel refurbishment, historic centre','Updated 3 days ago','9 documents · 212 sections · 41 to check'],
+ ['Primary school extension','Updated 2 weeks ago','10 documents · 288 sections · 6 to check']];
+$('plist').innerHTML=projects.map((p,i)=>`<div class="doccard"><div><a href="#dossier"><strong>${esc(p[0])}</strong></a><div class="note">${esc(p[2])}</div></div><span class="note">${esc(p[1])}</span></div>`).join('');
+$('newp').onclick=()=>$('newbox').classList.toggle('hide');
+
+const facts=[['Use','Office + public café'],['Works','New building'],['Floors','Ground + 4, 1 basement'],['Built area','≈ 4,000 m²'],['Occupancy','≈ 300 people'],['Car park','≈ 30 spaces'],['Structure','Reinforced concrete'],['Location','Terrassa (Barcelona)'],['Licence date','Missing',1],['POUM zone (clau)','Missing',1],['Evacuation height','Missing',1],['Climate zone','C2 · from HE table',2],['Wind zone','C · from SE-AE map',2]];
+$('facts').innerHTML=facts.map(f=>`<div class="fact${f[2]===1?' miss':f[2]===2?' der':''}"><small>${f[0]}</small><strong>${f[1]}</strong></div>`).join('');
+
+const docs=[
+ ['CTE DB SI · Fire safety','New 5-storey office building with a basement car park and a public café.',26,[['SI 1 Interior spread · fire sectors','14','app'],['SI 3 Evacuation of occupants','34','chk'],['SI 3 §2 Occupancy calculation','42','ok'],['SI 4 Fire protection installations','59','app'],['SI 6 Fire resistance of the structure','64','chk']]],
+ ['CTE DB SUA · Safety in use and accessibility','New office building open to the public (café), roof terrace in use.',38,[['SUA 1 Slip and fall risk · stairs and ramps','12','app'],['SUA 9 Accessibility · accessible routes','68','app'],['SUA 9 Accessible toilets','70','chk']]],
+ ['CTE DB HE · Energy saving','New non-residential building ≈ 4,000 m² with envelope, lighting and PV.',34,[['HE 0 Energy consumption limits','6','app'],['HE 1 Thermal envelope','14','app'],['HE 5 Minimum renewable electricity','52','app']]],
+ ['CTE DB HR · Protection against noise','Offices and meeting rooms next to each other and to the street; café.',25,[['2.1 Sound insulation limits','10','app'],['2.2 Reverberation time · meeting rooms','15','app']]],
+ ['CTE DB HS · Health','New building with mechanical ventilation, water supply, roof and car park.',97,[['HS 3 Indoor air quality · car park ventilation','88','app'],['HS 4 Water supply','121','app']]],
+ ['Codi d’accessibilitat de Catalunya','Building open to the public in Catalonia, about 300 occupants.',45,[['Accessible route to every floor and the roof','112','app'],['Lifts','131','app']]],
+ ['POUM Terrassa · urban planning rules','Urban plot zoned tertiary in Terrassa.',48,[['Zone parameters: height, setbacks, occupancy','—','chk'],['Parking standards for tertiary use','201','app']]],
+ ['CTE DB SE · Structural safety (+ SE-AE, SE-C)','New reinforced concrete building with basement foundations.',67,[['SE 1 Resistance and stability','8','app'],['SE-AE Actions: wind, snow, use loads','12','app'],['SE-C Basements and retaining walls','92','app']]],
+ ['RITE · Thermal installations','Mechanical ventilation with heat recovery in a 4,000 m² building.',2,[['IT 1.2.4.5 Heat recovery from extract air','41','app']]]];
+$('t-map').innerHTML=docs.map((d,i)=>`<div class="doc"><button aria-expanded="${i<2}" data-d="${i}"><span><strong>${d[0]}</strong><div class="why">${d[1]}</div></span><span class="pill p-app">${d[2]} sections</span></button><ul class="secs ${i<2?'':'hide'}">${d[3].map(s=>`<li><a href="#section">${s[0]} <span class="pg">p. ${s[1]}</span></a>${pill(s[2])}</li>`).join('')}<li><span class="note">+ ${Math.max(0,d[2]-d[3].length)} more sections</span></li></ul></div>`).join('');
+document.querySelectorAll('.doc>button').forEach(b=>b.onclick=()=>{const u=b.nextElementSibling;u.classList.toggle('hide');b.setAttribute('aria-expanded',!u.classList.contains('hide'))});
+
+const gaps=[['Workplace health and safety (toilets, rest rooms)','RD 486/1997'],['Reinforced concrete design','Código Estructural, RD 470/2021'],['Low-voltage electrical installations, EV charging','REBT, RD 842/2002'],['Fire protection installations','RIPCI, RD 513/2017'],['Lifts','RD 203/2016'],['PV self-consumption, grid connection','RD 244/2019'],['Telecommunications infrastructure','RD 346/2011'],['Energy performance certificate','RD 390/2021'],['Health and safety on site','RD 1627/1997'],['Construction waste','RD 105/2008, Decret 89/2010'],['Environmental licence (café)','Llei 20/2009 (Catalonia)']];
+$('t-gaps').innerHTML=`<p class="note" style="margin-top:12px">A project like this one needs these too. Nothing in the library covers them, so no answer about them can be trusted until they are added.</p>`+gaps.map(g=>`<div class="doccard"><div><strong>${g[0]}</strong><div class="note">Usually: ${g[1]}</div></div><button class="btn">Request</button></div>`).join('');
+const out=[['CTE DB SE-A · Steel','Scope quote: “…estructuras de acero…” — the structure is reinforced concrete.'],['CTE DB SE-M · Timber','No timber structure.'],['CTE DB SE-F · Masonry','No load-bearing masonry.'],['RSCIEI · Industrial fire safety','Scope quote: “…establecimientos industriales…” — office use.'],['Decret 141/2012 · Habitability of dwellings','Scope quote: “…habitatges…” — no dwellings in the project.']];
+$('t-out').innerHTML=out.map(o=>`<div class="doccard"><div><strong>${o[0]}</strong><div class="note">${o[1]}</div></div>${pill('na')}</div>`).join('');
+document.querySelectorAll('[role=tab]').forEach(t=>t.onclick=()=>{document.querySelectorAll('[role=tab]').forEach(x=>{x.setAttribute('aria-selected',x===t);$(x.dataset.t).classList.toggle('hide',x!==t)})});
+
+let ran=false;
+function runAnalysis(){
+ if(ran)return; ran=true;
+ const steps=[[10,'Facts confirmed · scope Terrassa ⊂ Catalonia ⊂ Spain: 16 documents'],[35,'Triage: 7 of 16 documents decided'],[70,'Triage: 16 of 16 documents decided · 1,345 sections'],[100,'Done in 15 s · every section has a decision']];
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const fin=()=>{$('rbar').style.width='100%';$('rtext').textContent=steps[3][1];$('rdot').style.animation='none';$('rcost').textContent='$0.02';$('s-docs').textContent='11';$('s-secs').textContent='341';$('s-chk').textContent='23'};
+ if(reduce)return fin();
+ steps.forEach((s,i)=>setTimeout(()=>{$('rbar').style.width=s[0]+'%';$('rtext').textContent=s[1];if(i===3)fin();else if(i===2){$('s-docs').textContent='11'}},500+i*700));
+}
+
+const reqs=[
+ {t:'Occupancy density for offices: 10 m² per person',s:'ok',q:'Administrativo · Plantas o zonas de oficinas · 10',pg:42,c:'3,850 m² useful ÷ 10 = <code>385</code> persons (brief says ≈ 300; the rule wins).'},
+ {t:'Capacity of a protected stair, 1.20 m wide, serving 5 floors',s:'ok',q:'capacidad de evacuación de escaleras en función de su anchura',pg:47,c:'Table 4.2: 1.20 m protected, 5 floors → <code>432</code> persons ≥ 385. Complies.'},
+ {t:'Stairs for descending evacuation in office use must be protected above 14 m',s:'chk',q:'Uso Administrativo … h ≤ 14 m',pg:48,c:'Evacuation height is missing. If h &gt; 14 m the stairs must be protected. <a href="#change">Enter it</a>.'},
+ {t:'Doors on evacuation routes for more than 100 people open in the direction of evacuation',s:'app',q:'abrirá en el sentido de la evacuación',pg:49,c:'Applies to the lobby and the café doors (> 100 occupants).'},
+ {t:'Emergency signs on every exit and evacuation route',s:'app',q:'señales de evacuación',pg:51,c:'No design data yet: becomes a checklist item.'}];
+function page(i){const r=reqs[i];$('vtitle').textContent='Dcc Seguridad en caso de Incendio · p. '+r.pg;
+ $('pdfpage').innerHTML=`<div class="hd"><span>Documento Básico SI · con comentarios</span><span>SI 3 · ${r.pg}</span></div>
+ <p><b>4 Dimensionado de los medios de evacuación</b></p>
+ <p>… <mark>${esc(r.q)}</mark> …</p>
+ <p style="color:#888">(page text around the quote, abridged in this mockup)</p>
+ <div class="cm">Comentario: the ministry's explanation, printed in smaller type in the PDF. Shown in grey; never extracted as a requirement.</div>
+ <p>Tabla 4.1 Dimensionado de los elementos de la evacuación …</p>`;
+ document.querySelectorAll('.req').forEach((e,j)=>e.classList.toggle('on',j===i));}
+$('reqs').innerHTML=reqs.map((r,i)=>`<div class="req" tabindex="0" data-r="${i}"><div class="row" style="justify-content:space-between"><strong>${r.t}</strong>${pill(r.s)}</div><q>${esc(r.q)}</q><div class="calc">${r.c}</div><div class="note" style="margin-top:6px">p. ${r.pg} · normative text</div></div>`).join('');
+document.querySelectorAll('.req').forEach(e=>{const f=()=>page(+e.dataset.r);e.onclick=f;e.onkeydown=k=>{if(k.key==='Enter')f()}});
+page(1);
+
+const chat=$('chat');
+const ans=`<p>Probably yes. In office use, stairs for descending evacuation may stay unprotected only up to an evacuation height of 14 m <button class="cite" data-p="48">SI 3 · T. 5.1</button>. Ground + 4 floors usually exceeds that, but your evacuation height is not set yet.</p><p>With a protected stair, 1.20 m serves up to 432 people over 5 floors <button class="cite" data-p="47">SI 3 · T. 4.2</button>, enough for the 385 occupants calculated from 10 m² per person <button class="cite" data-p="42">SI 3 · T. 2.1</button>.</p><p class="note">Set the evacuation height in the dossier to settle this.</p>`;
+function addMsg(cls,html){const d=document.createElement('div');d.className='msg '+cls;d.innerHTML=html;chat.appendChild(d);return d}
+addMsg('u','Do the stairs need to be protected?');
+addMsg('a',ans);
+$('askf').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(!q)return;addMsg('u',esc(q));$('q').value='';
+ const a=addMsg('a','<div class="status"><span class="dot"></span>Opening SUA 9 Accessibility · 3 sections already marked as applying</div>');
+ setTimeout(()=>{a.innerHTML=`<p>For the café on the ground floor, at least one accessible toilet is needed where toilets are required, one for every 10 installed or fraction <button class="cite" data-p="70">SUA 9 · §1.2.6</button>. How many toilets are required for staff is set by RD 486/1997, which is not in the library.</p>`},1400)};
+chat.onclick=e=>{const b=e.target.closest('.cite');if(!b)return;$('dtitle').textContent='Source · page '+b.dataset.p;
+ $('dpage').innerHTML=`<div class="hd"><span>Documento Básico SI · con comentarios</span><span>${b.dataset.p}</span></div><p>…</p><p><mark>${esc(b.textContent)}: the cited sentence, highlighted on the page.</mark></p><div class="cm">Comentario: commentary in grey.</div><p>…</p>`;
+ $('drawer').classList.remove('hide');$('dclose').focus()};
+$('dclose').onclick=()=>$('drawer').classList.add('hide');
+
+const ch=[['SI 3 Stair protection, descending evacuation','chk','no','Above 14 m in office use the stairs must be protected; the brief describes open stairs.'],['SI 5 Fire brigade access to the façade (h > 9 m)','chk','app','Now applies: windows reachable from the street are required.'],['SI 4 Dry riser (columna seca)','chk','na','Required above 24 m of evacuation height; 15.2 m does not reach it.'],['SUA 1 Guard height on the roof terrace','chk','app','Fall height now known: 1.10 m guard required.']];
+$('changes').innerHTML=`<h2>4 decisions redone</h2>`+ch.map(c=>`<div class="chg"><div><strong>${c[0]}</strong><div class="note">${c[3]}</div></div><span class="from">${pill(c[1])}</span><span class="arrow">→</span>${pill(c[2])}</div>`).join('');
+
+const lib=[['CTE DB SI · Fire safety (commented edition)','125 p · 163 nodes · bookmarks · commentary separated','Spain'],['CTE DB HE · Energy saving (commented)','60 p · 96 nodes · structure by model, verified 96 %','Spain'],['CTE DB HR · Noise (commented)','92 p · 71 nodes · bookmarks','Spain'],['CTE DB SE-C · Foundations','165 p · 210 nodes · structure by model, verified 98 %','Spain'],['RITE · Thermal installations','97 p · 89 nodes · bookmarks','Spain'],['Codi d’accessibilitat de Catalunya','460 p · 780 nodes · bookmarks','Catalonia'],['POUM Terrassa · Normes urbanístiques','244 p · 352 nodes · structure by model, 4 headings to review','Terrassa']];
+$('docs').innerHTML=lib.map(l=>`<div class="doccard"><div><strong>${l[0]}</strong><div class="note">${l[1]}</div></div><span class="note">${l[2]}</span></div>`).join('')+`<p class="note">+ 9 more</p>`;
+$('addd').onclick=()=>$('addbox').classList.toggle('hide');
+
+const views=['projects','ask','dossier','section','change','report','library'];
+function show(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'ask';
+ views.forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));
+ document.querySelectorAll('.top nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
+ $('drawer').classList.add('hide');if(v==='dossier')runAnalysis();scrollTo(0,0)}
+addEventListener('hashchange',show);show();
+}
+</script>
+</body>
+</html>

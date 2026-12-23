@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+
+# Secrets: never commit keys
+.env
+.env.*
+!.env.example
+
+# Data. library/ (the documents) and data/library.db (derived from them) ARE committed, so a
+# fresh deploy answers at once. Only add documents that may be shared, never copyrighted ones
+# (e.g. DIN or UNE standards). app.db holds what people create (accounts, projects,
+# conversations): never committed; backed up to a separate private repository (backup.py).
+data/app.db*
+data/*.db-wal
+data/*.db-shm
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.claude/settings.local.json

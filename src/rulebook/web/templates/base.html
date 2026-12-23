@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Rulebook{% endblock %} · Rulebook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/app.css">
+{% block head %}{% endblock %}
+<script src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+<b><a href="/" style="color:#fff;text-decoration:none">Rulebook</a></b>
+<nav aria-label="{{ t('common.nav_label') }}">
+{% set here = request.url.path %}
+<a href="/ask" {% if here.startswith('/ask') or here.startswith('/c/') %}aria-current="page"{% endif %}>{{ t('common.nav_ask') }}</a>
+<a href="/projects" {% if here.startswith('/p') %}aria-current="page"{% endif %}>{{ t('common.nav_projects') }}</a>
+<a href="/library" {% if here.startswith('/library') %}aria-current="page"{% endif %}>{{ t('common.nav_library') }}</a>
+<a href="/history" {% if here.startswith('/history') %}aria-current="page"{% endif %}>{{ t('common.nav_history') }}</a>
+{% if visitor.is_admin %}<a href="/settings" {% if here.startswith('/settings') %}aria-current="page"{% endif %}>{{ t('common.nav_settings') }}</a>{% endif %}
+</nav>
+<div class="lang" role="group" aria-label="{{ t('common.language') }}">
+{% set here_full = request.url.path ~ ('?' ~ request.url.query if request.url.query else '') %}
+{% for code in languages %}<a href="/lang/{{ code }}?back={{ here_full | urlencode }}" {% if code == lang %}aria-current="true"{% endif %} lang="{{ code }}">{{ code | upper }}</a>{% endfor %}
+</div>
+<div class="acct">
+{% if visitor.user %}
+<a href="/account" title="{{ t('auth.account') }}: {{ visitor.user.username }}" style="color:#fff">{{ visitor.user.name }}</a>
+<form method="post" action="/logout" style="margin:0"><button>{{ t('common.logout') }}</button></form>
+{% else %}
+<a href="/login?back={{ request.url.path | urlencode }}">{{ t('common.login') }}</a>
+{% endif %}
+</div>
+</header>
+{% block main %}{% endblock %}
+{# Shared drawer: any link with hx-get="/source/{id}" hx-target="#drawer-body" opens it. #}
+<div class="drawer hide" id="drawer" role="dialog" aria-label="{{ t('common.source') }}">
+<button class="btn" id="drawer-close" type="button" style="float:right">{{ t('common.close') }}</button>
+<div id="drawer-body"></div>
+</div>
+<script>window.RulebookFailures = {{ {"no_key": t('common.no_key'), "timeout": t('common.fail_timeout'), "rate_limit": t('common.fail_rate_limit'), "provider": t('common.fail_provider'), "restarted": t('common.fail_restarted'), "failed": t('common.fail_failed')} | tojson_safe }};</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

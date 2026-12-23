@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ t('dossier.projects_title') }}{% endblock %}
+{% block main %}
+<main>
+<div class="row" style="justify-content:space-between">
+<h1>{{ t('dossier.projects_title') }}</h1>
+<div class="row">
+{% if demo and projects %}<form method="post" action="/projects/demo" style="margin:0"><button class="btn">{{ t('dossier.open_demo') }}</button></form>{% endif %}
+<button class="btn pri" type="button" onclick="document.getElementById('newbox').classList.toggle('hide')">{{ t('dossier.new_project') }}</button>
+</div>
+</div>
+{% if error %}<div class="flash err" role="alert">{{ t('dossier.error_%s' % error) }}</div>{% endif %}
+
+{% if not projects and demo %}
+<div class="zone" style="margin-top:16px">
+<h2>{{ t('dossier.demo_title') }}</h2>
+<p>{{ t('dossier.demo_text') }}</p>
+<form method="post" action="/projects/demo" style="margin:0"><button class="btn pri">{{ t('dossier.open_demo') }}</button></form>
+</div>
+{% endif %}
+
+<div id="newbox" class="zone {% if projects or demo %}hide{% endif %}" style="margin-top:16px">
+<h2>{{ t('dossier.describe') }}</h2>
+<p class="note">{{ t('dossier.describe_hint') }}</p>
+<form method="post" action="/projects" enctype="multipart/form-data">
+<label class="f" for="p-name">{{ t('dossier.name') }}</label>
+<input class="f" id="p-name" name="name" required maxlength="120" placeholder="{{ t('dossier.name_example') }}">
+<label class="f" for="p-jur">{{ t('dossier.location') }}</label>
+<select class="f" id="p-jur" name="jurisdiction" required>
+{% for path, label in jurisdictions %}<option value="{{ path }}">{{ label }}</option>{% endfor %}
+</select>
+<label class="f" for="p-brief">{{ t('dossier.brief') }}</label>
+<textarea class="f" id="p-brief" name="brief" rows="5" maxlength="{{ 30000 }}" placeholder="{{ t('dossier.brief_example') }}"></textarea>
+<label class="f" for="p-files">{{ t('dossier.files', extensions=extensions, mb=max_mb) }}</label>
+<input id="p-files" name="files" type="file" multiple accept="{{ extensions }}">
+<div class="row" style="margin-top:12px"><button class="btn pri">{{ t('dossier.create') }}</button><span class="note">{{ t('dossier.create_cost') }}</span></div>
+</form>
+</div>
+
+<div class="panel" style="margin-top:16px">
+{% for p in projects %}
+<div class="doccard">
+<div><a href="/p/{{ p.id }}"><strong>{{ p.name }}</strong></a>
+<div class="note">{% if p.counts.applies or p.counts.check %}{{ t('dossier.summary', docs=p.counts.applies, sections=p.counts.sections, check=p.counts.check) }}{% else %}{{ t('dossier.not_analysed') }}{% endif %}</div></div>
+<span class="note">{{ p.updated_at[:10] }}</span>
+</div>
+{% else %}
+<p class="note">{{ t('dossier.no_projects') }}</p>
+{% endfor %}
+</div>
+</main>
+{% endblock %}

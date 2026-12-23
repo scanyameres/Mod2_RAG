@@ -1,0 +1,18 @@
+# Render blueprint: a free web service built from the Dockerfile.
+# The free plan sleeps after 15 minutes without visits (about a minute to wake) and loses its
+# disk at each restart: BACKUP_REPO + GITHUB_TOKEN keep accounts, projects and conversations.
+services:
+  - type: web
+    name: rulebook
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: BACKUP_REPO
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false

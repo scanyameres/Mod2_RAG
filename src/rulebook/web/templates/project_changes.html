@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "dossier_macros.html" import pill %}
+{% block title %}{{ t('dossier.changes_title') }} · {{ p.name }}{% endblock %}
+{% block main %}
+<main>
+<div class="crumb"><a href="/projects">{{ t('dossier.projects_title') }}</a> › <a href="/p/{{ p.id }}">{{ p.name }}</a> › {{ t('dossier.changes_title') }}</div>
+<h1>{{ t('dossier.changes_title') }}</h1>
+<p class="note">{{ t('dossier.changes_hint') }}</p>
+{% for c in changes %}
+<div class="panel" style="margin-top:14px">
+<h2>{{ t('dossier.fact_%s' % c.fact_key) }}: {{ c.old_value or t('dossier.not_set') }} → {{ c.new_value or t('dossier.not_set') }}</h2>
+<p class="note">{{ c.created_at[:16] | replace('T', ' ') }}</p>
+{% if not c.diff %}
+<p class="note">{% if loop.first and run_id %}{{ t('dossier.change_running') }}{% else %}{{ t('dossier.change_nothing') }}{% endif %}</p>
+{% else %}
+{% set docs = c.diff | selectattr('node_id', 'equalto', 0) | list %}
+{% set secs = c.diff | rejectattr('node_id', 'equalto', 0) | list %}
+<p>{{ t('dossier.change_counts', docs=docs | length, sections=secs | length) }}</p>
+{% for e in docs %}
+<div class="chg"><div><strong>{{ e.title }}</strong><div class="note">{{ e.reason }}</div></div><span class="from">{{ pill(e.before, t) }}</span><span class="arrow">→</span>{{ pill(e.after, t) }}</div>
+{% endfor %}
+{% for e in secs %}
+<div class="chg"><div>{{ e.title }} <span class="note">· {{ e.document_id.split('/')[-1] }}</span></div><span></span><span></span><span class="pill {{ 'p-app' if e.after else 'p-na' }}">{{ t('dossier.section_added') if e.after else t('dossier.section_removed') }}</span></div>
+{% endfor %}
+{% endif %}
+</div>
+{% else %}
+<p class="note" style="margin-top:14px">{{ t('dossier.no_changes') }}</p>
+{% endfor %}
+<p style="margin-top:14px"><a class="btn pri" href="/p/{{ p.id }}" style="text-decoration:none">{{ t('dossier.back_to_dossier') }}</a></p>
+</main>
+{% endblock %}

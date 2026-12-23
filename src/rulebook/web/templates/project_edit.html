@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ t('dossier.edit_project') }} · {{ p.name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/dossier.css">{% endblock %}
+{% block main %}
+<main style="max-width:760px">
+<div class="crumb"><a href="/projects">{{ t('dossier.projects_title') }}</a> › <a href="/p/{{ p.id }}">{{ p.name }}</a> › {{ t('dossier.edit_project') }}</div>
+<h1>{{ t('dossier.edit_project') }}</h1>
+{% if error == 'empty_files' %}
+<div class="flash warn" role="alert">{{ t('dossier.error_empty_files', files=empty | join(', ')) }}</div>
+{% elif error %}
+<div class="flash err" role="alert">{{ t('dossier.error_%s' % error) }}</div>
+{% endif %}
+{% if busy %}<div class="flash warn" role="status">{{ t('dossier.error_busy') }}</div>{% endif %}
+
+<form method="post" action="/p/{{ p.id }}/edit" enctype="multipart/form-data" class="panel">
+<label class="f" for="e-name">{{ t('dossier.name') }}</label>
+<input class="f" id="e-name" name="name" value="{{ p.name }}" required maxlength="120">
+<label class="f" for="e-brief">{{ t('dossier.brief') }}</label>
+<textarea class="f" id="e-brief" name="brief" rows="8" style="width:100%">{{ p.brief }}</textarea>
+
+<h2 style="font-size:16px;margin-top:16px">{{ t('dossier.files_title') }}</h2>
+{% if files %}
+<ul>
+{% for f in files %}
+<li>{{ f.file_name }}
+{% if not f.text.strip() %} <span class="pill" style="background:var(--chkbg);color:var(--chk)">{{ t('dossier.file_no_text') }}</span>
+{% else %} <span class="note">{{ t('dossier.file_chars', count=((f.text | length) | num)) }}</span>{% endif %}
+<button class="btn" style="min-height:30px;padding:3px 10px" formaction="/p/{{ p.id }}/files/{{ f.id }}/remove" formnovalidate>{{ t('common.delete') }}</button>
+</li>
+{% endfor %}
+</ul>
+{% else %}<p class="note">{{ t('dossier.no_files') }}</p>{% endif %}
+<label class="f" for="e-files">{{ t('dossier.add_files') }}</label>
+<input id="e-files" name="files" type="file" multiple accept="{{ extensions }}">
+<p class="note">{{ t('dossier.files', extensions=extensions, mb=max_mb) }}</p>
+
+<p><label><input type="checkbox" name="reread"> {{ t('dossier.reread') }}</label></p>
+<p class="note">{{ t('dossier.reread_note') }}</p>
+<div class="row"><button class="btn pri" {% if busy %}disabled{% endif %}>{{ t('common.save') }}</button>
+<a class="btn" href="/p/{{ p.id }}" style="text-decoration:none">{{ t('common.cancel') }}</a></div>
+</form>
+
+<section class="panel" style="margin-top:20px;border-color:var(--no)">
+<h2 style="font-size:16px;margin:0 0 6px">{{ t('dossier.delete_title') }}</h2>
+<p class="note">{{ t('dossier.delete_note') }}</p>
+<form method="post" action="/p/{{ p.id }}/delete" onsubmit="return confirm(this.dataset.q)" data-q="{{ t('dossier.delete_confirm', name=p.name) }}">
+<button class="btn" style="color:var(--no)" {% if busy %}disabled{% endif %}>{{ t('dossier.delete_project') }}</button>
+</form>
+</section>
+</main>
+{% endblock %}

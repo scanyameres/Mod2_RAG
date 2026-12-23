@@ -1,0 +1,9 @@
+{# The question and its answer while it runs: static/ask.js follows the run (data-run) and fills it in. #}
+<div class="msg u">{{ live_question }}</div>
+<div class="msg a live" data-run="{{ run_id }}" data-conversation="{{ conversation_id }}" aria-live="polite">
+<div class="status"><span class="dot"></span><span class="live-status">{{ stage_labels.model }}</span>
+<button type="button" class="btn live-cancel">{{ t('ask.stop') }}</button></div>
+<ul class="live-steps note"></ul>
+<div class="live-text"></div>
+<div class="live-problem"></div>
+</div>

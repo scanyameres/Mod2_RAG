@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ t('auth.title') }}{% endblock %}
+{% block main %}
+<main style="max-width:520px">
+<h1>{{ t('auth.title') }}</h1>
+<p class="note">{{ t('auth.why') }}</p>
+{% if error %}<div class="flash err" role="alert">{{ t(error) }}</div>{% endif %}
+<div class="tabs" role="tablist">
+<button role="tab" type="button" aria-selected="{{ 'true' if tab == 'login' else 'false' }}" data-t="f-login">{{ t('auth.login') }}</button>
+<button role="tab" type="button" aria-selected="{{ 'true' if tab == 'register' else 'false' }}" data-t="f-register">{{ t('auth.register') }}</button>
+</div>
+<form id="f-login" method="post" action="/login" class="{{ '' if tab == 'login' else 'hide' }}">
+<input type="hidden" name="back" value="{{ back }}">
+<label class="f" for="l-user">{{ t('auth.username') }}</label><input class="f" id="l-user" name="username" autocomplete="username" required>
+<label class="f" for="l-pass">{{ t('auth.password') }}</label><input class="f" id="l-pass" name="password" type="password" autocomplete="current-password" required>
+<p><button class="btn pri">{{ t('auth.login') }}</button></p>
+</form>
+<form id="f-register" method="post" action="/register" class="{{ '' if tab == 'register' else 'hide' }}">
+<input type="hidden" name="back" value="{{ back }}">
+<label class="f" for="r-name">{{ t('auth.name') }}</label><input class="f" id="r-name" name="name" autocomplete="name">
+<label class="f" for="r-user">{{ t('auth.username') }}</label><input class="f" id="r-user" name="username" autocomplete="username" required>
+<p class="note">{{ t('auth.username_rule') }}</p>
+<label class="f" for="r-pass">{{ t('auth.password') }}</label><input class="f" id="r-pass" name="password" type="password" autocomplete="new-password" required minlength="6">
+<p><button class="btn pri">{{ t('auth.register') }}</button></p>
+</form>
+</main>
+{% endblock %}

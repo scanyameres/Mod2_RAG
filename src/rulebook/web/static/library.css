@@ -1,0 +1,12 @@
+/* Library area (pages /library, /library/doc/…, /source/…?full=1). */
+.lib .lib-corpus{margin-top:14px}
+.lib .lib-corpus h3{margin-top:6px}
+.lib .lib-actions{gap:10px;font-size:13.5px;justify-content:flex-end}
+.lib .lib-danger{color:var(--no)}
+.lib .lib-page{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+.lib .lib-pageno{width:90px;min-height:40px}
+.lib .lib-outline{max-height:75vh;overflow:auto}
+.lib .lib-outline li.d2{padding-left:22px;font-size:14px}
+.lib .lib-outline li.d3{padding-left:38px;font-size:13px}
+.lib .lib-outline li.on{background:var(--zone)}
+.lib hr{border:0;border-top:1px solid var(--line);margin:14px 0}

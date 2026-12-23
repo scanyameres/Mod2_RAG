@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}{{ t('admin.title') }}{% endblock %}
+{% block head %}
+<style>
+.adm{display:grid;gap:20px;max-width:980px}
+.adm h2{margin:0 0 6px}
+.adm table{border-collapse:collapse;width:100%;font-size:14px}
+.adm th,.adm td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+.adm th{font-weight:600;color:var(--mute);font-size:12.5px}
+.adm td.num,.adm th.num{text-align:right;font-variant-numeric:tabular-nums}
+.adm fieldset{border:0;padding:0;margin:10px 0}
+.adm legend{font-weight:600;margin-bottom:4px}
+.adm .checks label{display:flex;gap:8px;align-items:center;margin:4px 0}
+.adm select.f{display:block;width:100%;max-width:420px;padding:8px;border:1px solid var(--line);border-radius:8px}
+</style>
+{% endblock %}
+{% block main %}
+<main class="adm">
+<header>
+<h1>{{ t('admin.title') }}</h1>
+<p class="note">{{ t('admin.intro') }}</p>
+{% if message %}<div class="flash ok" role="status">{{ t(message) }}</div>{% endif %}
+{% if error %}<div class="flash err" role="alert">{{ t(error) }}</div>{% endif %}
+</header>
+
+<section class="panel" aria-labelledby="h-defaults">
+<h2 id="h-defaults">{{ t('admin.defaults') }}</h2>
+<p class="note">{{ t('admin.defaults_note') }}</p>
+<form method="post" action="/settings">
+<fieldset class="checks">
+<legend>{{ t('admin.corpora') }}</legend>
+<p class="note">{{ t('admin.corpora_note') }}</p>
+{% for id, label in corpora %}
+<label><input type="checkbox" name="corpora" value="{{ id }}" {% if not current.corpora or id in current.corpora %}checked{% endif %}> {{ label }}</label>
+{% else %}
+<p class="note">{{ t('admin.no_corpora') }}</p>
+{% endfor %}
+</fieldset>
+<fieldset class="checks">
+<legend>{{ t('admin.search') }}</legend>
+<label><input type="checkbox" name="hybrid" {% if current.hybrid %}checked{% endif %}> {{ t('admin.hybrid') }}</label>
+<label class="f" for="s-topk">{{ t('admin.top_k') }}</label>
+<input class="f" id="s-topk" name="top_k" type="number" min="1" max="{{ top_k_max }}" value="{{ current.top_k }}">
+<label class="f" for="s-max">{{ t('admin.max_searches') }}</label>
+<input class="f" id="s-max" name="max_searches" type="number" min="1" max="{{ max_searches_max }}" value="{{ current.max_searches }}">
+<label class="f" for="s-model">{{ t('admin.model') }}</label>
+<select class="f" id="s-model" name="model">
+{% for m in models %}<option value="{{ m }}" {% if m == current.model %}selected{% endif %}>{{ m }}</option>{% endfor %}
+</select>
+</fieldset>
+<fieldset class="checks">
+<legend>{{ t('admin.rules') }}</legend>
+<label class="f" for="s-limit">{{ t('admin.spending_limit') }}</label>
+<input class="f" id="s-limit" name="spending_limit" type="number" min="0" step="0.5" value="{{ current.spending_limit }}">
+<p class="note">{{ t('admin.spending_limit_note') }}</p>
+<label><input type="checkbox" name="guard" {% if current.guard %}checked{% endif %}> {{ t('admin.guard') }}</label>
+<p class="note">{{ t('admin.guard_note') }}</p>
+</fieldset>
+<div class="row">
+<button class="btn pri">{{ t('admin.save_for_everyone') }}</button>
+<button class="btn" formaction="/settings/reset" formnovalidate onclick="return confirm('{{ t('admin.reset_confirm') | e }}')">{{ t('admin.reset') }}</button>
+</div>
+</form>
+</section>
+
+<section class="panel" id="accounts" aria-labelledby="h-accounts">
+<h2 id="h-accounts">{{ t('admin.accounts') }}</h2>
+<table>
+<thead><tr><th>{{ t('admin.username') }}</th><th>{{ t('admin.name') }}</th><th>{{ t('admin.role') }}</th><th>{{ t('admin.created') }}</th><th class="num">{{ t('admin.spent') }}</th></tr></thead>
+<tbody>
+{% for a in accounts %}
+<tr><td>{{ a.username }}</td><td>{{ a.name }}</td>
+<td>{{ t('admin.role_admin') if a.role == admin_role else t('admin.role_user') }}</td>
+<td>{{ a.created_at[:10] }}</td><td class="num">{{ usd(a.spent) }}</td></tr>
+{% else %}
+<tr><td colspan="5" class="note">{{ t('admin.no_accounts') }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+<div class="row" style="align-items:flex-start;margin-top:14px">
+<form method="post" action="/settings/accounts" style="flex:1;min-width:260px">
+<h3>{{ t('admin.new_account') }}</h3>
+<label class="f" for="a-user">{{ t('admin.username') }}</label><input class="f" id="a-user" name="username" required autocomplete="off">
+<label class="f" for="a-name">{{ t('admin.name') }}</label><input class="f" id="a-name" name="name" autocomplete="off">
+<label class="f" for="a-pass">{{ t('admin.password') }}</label><input class="f" id="a-pass" name="password" type="password" minlength="6" required autocomplete="new-password">
+<p class="checks"><label><input type="checkbox" name="admin"> {{ t('admin.make_admin') }}</label></p>
+<button class="btn">{{ t('admin.create') }}</button>
+</form>
+<form method="post" action="/settings/accounts/password" style="flex:1;min-width:260px">
+<h3>{{ t('admin.new_password') }}</h3>
+<label class="f" for="p-user">{{ t('admin.username') }}</label>
+<select class="f" id="p-user" name="username">{% for a in accounts %}<option>{{ a.username }}</option>{% endfor %}</select>
+<label class="f" for="p-pass">{{ t('admin.password') }}</label><input class="f" id="p-pass" name="password" type="password" minlength="6" required autocomplete="new-password">
+<p></p><button class="btn">{{ t('admin.set_password') }}</button>
+</form>
+</div>
+</section>
+
+<section class="panel" aria-labelledby="h-costs">
+<h2 id="h-costs">{{ t('admin.costs') }}</h2>
+{% for title, rows in ((t('admin.costs_people'), user_costs), (t('admin.costs_library'), library_costs)) %}
+<h3>{{ title }}</h3>
+{% if rows %}
+<table>
+<thead><tr><th>{{ t('admin.model') }}</th><th class="num">{{ t('admin.requests') }}</th><th class="num">{{ t('admin.tokens_in') }}</th><th class="num">{{ t('admin.tokens_out') }}</th><th class="num">{{ t('admin.cost') }}</th></tr></thead>
+<tbody>
+{% for r in rows %}
+<tr><td>{{ r.model }}</td><td class="num">{{ r.requests }}</td><td class="num">{{ r.input_tokens or 0 }}</td><td class="num">{{ r.output_tokens or 0 }}</td>
+<td class="num">{{ usd(r.cost) }}{% if r.unpriced %} <span class="note">({{ t('admin.unpriced', count=r.unpriced) }})</span>{% endif %}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}<p class="note">{{ t('admin.no_costs') }}</p>{% endif %}
+{% endfor %}
+</section>
+
+<section class="panel" id="backup" aria-labelledby="h-backup">
+<h2 id="h-backup">{{ t('admin.backup') }}</h2>
+{% if backup_on %}
+<p>{{ t('admin.backup_on') }}</p>
+{% if backup_error %}<div class="flash err" role="alert">{{ t('admin.backup_failed', text=backup_error) }}</div>{% endif %}
+<form method="post" action="/settings/backup"><button class="btn">{{ t('admin.backup_now') }}</button></form>
+{% else %}
+<p class="note">{{ t('admin.backup_off') }}</p>
+{% endif %}
+</section>
+</main>
+{% endblock %}

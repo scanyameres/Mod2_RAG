@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ doc.title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/library.css">{% endblock %}
+{% block main %}
+{% set url_id = doc.id | urlencode %}
+<main class="lib">
+<div class="crumb"><a href="/library">{{ t('library.title') }}</a> › {{ corpus }}</div>
+<h1>{{ doc.title }}</h1>
+<div class="facts">
+<div class="fact"><small>{{ t('library.pages') }}</small><strong>{{ doc.pages }}</strong></div>
+<div class="fact"><small>{{ t('library.structure') }}</small><strong>{% if doc.structure == 'bookmarks' %}{{ t('library.structure_bookmarks') }}{% elif doc.structure == 'headings' %}{{ t('library.structure_headings') }}{% else %}{{ t('library.structure_none') }}{% endif %}</strong></div>
+<div class="fact"><small>{{ t('library.sections') }}</small><strong>{{ doc.nodes }}</strong></div>
+<div class="fact"><small>{{ t('library.passages') }}</small><strong>{{ doc.passages }}</strong></div>
+<div class="fact"><small>{{ t('library.commentary_passages') }}</small><strong>{{ doc.commentary_passages }}</strong></div>
+</div>
+<div class="row" style="margin-top:12px">
+<a class="btn" href="/library/file/{{ url_id }}#page={{ page }}" target="_blank" rel="noopener">{{ t('library.open_pdf') }}</a>
+<a class="btn" href="/library/file/{{ url_id }}?download=1">{{ t('common.download') }}</a>
+</div>
+
+<div class="grid">
+<section class="panel viewer" aria-labelledby="h-page">
+<div class="tools">
+<h2 id="h-page">{{ t('library.page_of', page=page, pages=doc.pages) }}</h2>
+<form class="row" method="get" action="/library/doc/{{ url_id }}">
+{% if page > 1 %}<a class="btn" href="?page={{ page - 1 }}" aria-label="{{ t('library.previous') }}">‹</a>{% endif %}
+<label class="note" for="lib-page">{{ t('library.go_to_page') }}</label>
+<input class="f lib-pageno" id="lib-page" type="number" name="page" min="1" max="{{ doc.pages }}" value="{{ page }}">
+{% if page < doc.pages %}<a class="btn" href="?page={{ page + 1 }}" aria-label="{{ t('library.next') }}">›</a>{% endif %}
+</form>
+</div>
+<img class="lib-page" src="/library/page/{{ url_id }}/{{ page }}.png" alt="{{ t('library.page_image', page=page, title=doc.title) }}">
+</section>
+
+<aside class="panel" aria-labelledby="h-outline">
+<h2 id="h-outline">{{ t('library.outline') }}</h2>
+{% if outline %}
+<ul class="secs lib-outline">
+{% for n in outline %}
+<li class="d{{ n.depth }}{% if n.page_start <= page <= n.page_end and n.depth == 1 %} on{% endif %}"><a href="?page={{ n.page_start }}">{{ n.title }}</a><span class="pg">{{ t('library.p', page=n.page_start) }}</span></li>
+{% endfor %}
+</ul>
+{% else %}
+<p class="note">{{ t('library.no_outline') }}</p>
+{% endif %}
+</aside>
+</div>
+</main>
+{% endblock %}

@@ -1,0 +1,117 @@
+"""The demo project: an invented office building in Terrassa, "already started".
+
+    uv run python -m rulebook.seed_demo --generate
+
+runs the real fact extraction, triage and gaps once against the real library (paid, about
+$0.05; needs OPENROUTER_API_KEY and data/library.db) and writes the result to
+samples/demo_project.json. The work is done in a temporary app database, so data/app.db is not
+touched. Two decisive facts (evacuation height, POUM zone) are left missing before the triage,
+so the demo looks like a dossier in progress, as in the mockup. Reasons, facts and gaps are
+written in English and translated into the other interface languages in one call each, so
+every language shows the same decisions.
+
+Visitors get a copy of the snapshot at no cost with dossier.load_demo() ("Open the demo project").
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import tempfile
+import time
+from datetime import date
+from pathlib import Path
+
+from rulebook import db, dossier, i18n, library, runs, settings
+
+SOURCE_PDF = settings.PROJECT_ROOT / "samples" / "project_office_terrassa.pdf"
+JURISDICTION = "es/ct/terrassa"
+NAME = {"en": "Office building, Terrassa", "ca": "Edifici d'oficines, Terrassa", "de": "Bürogebäude, Terrassa"}
+BRIEF = {
+    "en": "New office building in Terrassa: ground floor + 4, basement car park, café open to the public. Invented example.",
+    "ca": "Edifici d'oficines de nova planta a Terrassa: planta baixa + 4, aparcament soterrani, cafeteria oberta al públic. Exemple inventat.",
+    "de": "Neubau eines Bürogebäudes in Terrassa: Erdgeschoss + 4, Tiefgarage, öffentliches Café. Erfundenes Beispiel.",
+}
+LEFT_MISSING = ("evacuation_height_m", "poum_zone")  # So the demo looks in progress.
+
+TRANSLATE_PROMPT = """Translate the values of this JSON object from English into {language}. They are short texts of a building-regulations app for architects (facts of a project, reasons why a regulation applies, topics of regulations). Keep numbers, units, names of regulations and anything in quotation marks unchanged. Reply with JSON only, the same keys: {{"texts": {{...}}}}
+
+{texts}"""
+
+
+def _translate(texts: dict[str, str], lang: str, project_id: int, run) -> dict[str, str]:
+    prompt = TRANSLATE_PROMPT.format(language=i18n.language_name(lang), texts=json.dumps({"texts": texts}, ensure_ascii=False))
+    data = dossier._call(prompt, project_id, run, max_tokens=8000)
+    result = data.get("texts") or {}
+    return {k: str(result.get(k) or v) for k, v in texts.items()}
+
+
+def generate(out: Path = dossier.DEMO_FILE) -> dict:
+    """Run the real analysis once in a temporary app database and write the snapshot. Returns a summary."""
+    if not library.documents():
+        raise SystemExit("The library is empty: build data/library.db first.")
+    tmp = Path(tempfile.mkdtemp(prefix="rulebook-demo-"))
+    db.configure(app_path=tmp / "app.db")
+    started = time.perf_counter()
+    project_id = dossier.create_project(None, "demo", NAME["en"], BRIEF["en"], JURISDICTION,
+                                        [(SOURCE_PDF.name, SOURCE_PDF.read_bytes())])
+    snapshot: dict = {}
+
+    def work(run):
+        run.emit("status", text="facts")
+        dossier.extract_facts(project_id, "en", run)
+        with db.app() as con:
+            con.executemany("UPDATE facts SET value='', quote='', confirmed=0 WHERE project_id=? AND key=?",
+                            [(project_id, k) for k in LEFT_MISSING])
+        dossier.triage(project_id, "en", run)
+        dossier.find_gaps(project_id, "en", run)
+        facts, decided, gaps = dossier.facts(project_id), dossier.decisions(project_id), dossier.gaps(project_id)
+        texts = {f"f:{k}": f["value"] for k, f in facts.items() if f["value"] and not f["value"].replace(".", "").isdigit()}
+        texts |= {f"d:{doc}": d["reason"] for doc, d in decided.items() if d["reason"]}
+        texts |= {f"g:{i}": g["topic"] for i, g in enumerate(gaps)}
+        translated = {"en": texts} | {lang: _translate(texts, lang, project_id, run)
+                                      for lang in settings.LANGUAGES if lang != "en"}
+        pick = lambda key, plain: {lang: translated[lang][key] for lang in translated} if key in texts else plain  # noqa: E731
+        snapshot.update({
+            "generated": date.today().isoformat(),
+            "model": settings.DOSSIER_MODEL,
+            "project": {"name": NAME, "brief": BRIEF, "jurisdiction": JURISDICTION,
+                        "files": [{"file_name": f["file_name"], "text": f["text"]} for f in dossier.project_files(project_id)]},
+            "facts": [{"key": k, "value": pick(f"f:{k}", f["value"]), "source": f["source"], "quote": f["quote"],
+                       "confirmed": f["confirmed"]} for k, f in facts.items()],
+            "decisions": [],
+            "gaps": [{"topic": pick(f"g:{i}", g["topic"]), "regulation": g["regulation"]} for i, g in enumerate(gaps)],
+        })
+        for doc, d in sorted(decided.items()):
+            nodes = {n["id"]: n for n in library.outline(doc, settings.TRIAGE_OUTLINE_DEPTH)}
+            snapshot["decisions"].append({
+                "document_id": doc, "verdict": d["verdict"], "reason": pick(f"d:{doc}", d["reason"]), "quote": d["quote"],
+                "facts_used": d["facts_used"],
+                "sections": [{"id": s, "title": nodes[s]["title"], "page_start": nodes[s]["page_start"]}
+                             for s in d["sections"] if s in nodes]})
+
+    run_id = runs.start("analyse", work, session_id="demo", project_id=project_id, wait=True)
+    if runs.get(run_id)["status"] != "done":
+        raise SystemExit(f"The analysis failed: {runs.get(run_id)['error']}")
+    with db.app() as con:
+        cost = con.execute("SELECT SUM(cost) FROM ledger WHERE run_id=?", (run_id,)).fetchone()[0] or 0.0
+    snapshot["cost_usd"] = round(cost, 5)
+    out.write_text(json.dumps(snapshot, ensure_ascii=False, indent=1), encoding="utf-8")
+    counts = {v: sum(1 for d in snapshot["decisions"] if d["verdict"] == v) for v in dossier.VERDICTS}
+    return {"seconds": round(time.perf_counter() - started, 1), "cost_usd": cost, "verdicts": counts,
+            "sections": sum(len(d["sections"]) for d in snapshot["decisions"]), "gaps": len(snapshot["gaps"]),
+            "file": str(out)}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--generate", action="store_true", help="run the paid analysis and write samples/demo_project.json")
+    args = parser.parse_args()
+    if not args.generate:
+        parser.print_help()
+        return
+    print(json.dumps(generate(), indent=1))
+
+
+if __name__ == "__main__":
+    main()

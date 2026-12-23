@@ -1,0 +1,44 @@
+{# Confirmation of an admin action on the library: remove a document, rebuild, embed. #}
+{% extends "base.html" %}
+{% block title %}{{ t('library.title') }}{% endblock %}
+{% block main %}
+<main class="lib" style="max-width:720px">
+<div class="crumb"><a href="/library">{{ t('library.title') }}</a></div>
+<section class="zone">
+{% if action == 'remove' %}
+<h1>{{ t('library.remove_title') }}</h1>
+<p>{{ t('library.remove_text', title=doc.title, file=doc.id) }}</p>
+<form method="post" action="/library/remove/{{ doc.id | urlencode }}" class="row">
+<button class="btn pri">{{ t('common.delete') }}</button>
+<a class="btn" href="/library">{{ t('common.cancel') }}</a>
+</form>
+{% elif action == 'rebuild' %}
+<h1>{{ t('library.rebuild') }}</h1>
+<p>{{ t('library.rebuild_text', files=files) }}</p>
+<form method="post" action="/library/rebuild" class="row">
+<button class="btn pri">{{ t('library.rebuild_confirm') }}</button>
+<a class="btn" href="/library">{{ t('common.cancel') }}</a>
+</form>
+{% elif action == 'embed' %}
+<h1>{{ t('library.embed') }}</h1>
+{% if estimate.passages %}
+<div class="facts">
+<div class="fact"><small>{{ t('library.passages') }}</small><strong>{{ ((estimate.passages) | num) }}</strong></div>
+<div class="fact"><small>{{ t('library.tokens') }}</small><strong>≈ {{ ((estimate.tokens) | num) }}</strong></div>
+<div class="fact"><small>{{ t('library.model') }}</small><strong>{{ estimate.model }}</strong></div>
+<div class="fact"><small>{{ t('library.estimated_cost') }}</small><strong>≈ {{ cost }}</strong></div>
+</div>
+<p>{{ t('library.embed_text', cost=cost) }}</p>
+<form method="post" action="/library/embed" class="row">
+<input type="hidden" name="confirm" value="yes">
+<button class="btn pri">{{ t('library.embed_confirm', cost=cost) }}</button>
+<a class="btn" href="/library">{{ t('common.cancel') }}</a>
+</form>
+{% else %}
+<p>{{ t('library.embed_nothing') }}</p>
+<a class="btn" href="/library">{{ t('common.back') }}</a>
+{% endif %}
+{% endif %}
+</section>
+</main>
+{% endblock %}

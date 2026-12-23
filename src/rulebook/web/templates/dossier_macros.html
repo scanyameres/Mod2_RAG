@@ -1,0 +1,22 @@
+{# Small pieces shared by the dossier pages. #}
+{% macro pill(verdict, t) -%}
+{%- if verdict == 'applies' %}<span class="pill p-app">{{ t('dossier.v_applies') }}</span>
+{%- elif verdict == 'check' %}<span class="pill p-chk">{{ t('dossier.v_check') }}</span>
+{%- elif verdict == 'not_applicable' %}<span class="pill p-na">{{ t('dossier.v_not_applicable') }}</span>
+{%- else %}<span class="pill p-na">{{ t('dossier.v_none') }}</span>{% endif -%}
+{%- endmacro %}
+
+{% macro fact_card(project_id, key, fact, t) -%}
+<div class="fact{% if not fact.value %} miss{% elif not fact.confirmed %} der{% endif %}">
+<small>{{ t('dossier.fact_%s' % key) }}</small>
+<strong>{{ fact.value or t('dossier.missing') }}</strong>
+{% if fact.quote %}<div class="note" title="{{ fact.quote }}">“{{ fact.quote | truncate(60) }}”</div>{% endif %}
+{% if fact.value and not fact.confirmed %}<div class="note">{{ t('dossier.inferred') }}</div>{% endif %}
+<div class="row" style="gap:6px;margin-top:4px">
+{% if fact.value and not fact.confirmed %}
+<form method="post" action="/p/{{ project_id }}/facts/{{ key }}" style="margin:0"><input type="hidden" name="value" value="{{ fact.value }}"><button class="btn" style="min-height:30px;padding:2px 8px;font-size:13px">{{ t('dossier.confirm') }}</button></form>
+{% endif %}
+<button class="btn" type="button" style="min-height:30px;padding:2px 8px;font-size:13px" hx-get="/p/{{ project_id }}/facts/{{ key }}/edit" hx-target="closest .fact" hx-swap="outerHTML">{{ t('dossier.edit') }}</button>
+</div>
+</div>
+{%- endmacro %}

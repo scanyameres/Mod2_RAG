@@ -1,0 +1,19 @@
+{# Results of the free keyword search on the library page (htmx fragment). #}
+{% if not q.strip() %}
+{% elif not hits %}
+<p class="note">{{ t('library.search_none', q=q) }}</p>
+{% else %}
+<p class="note">{{ t('library.search_found', count=hits | length) }}</p>
+<ol class="lib-hits" style="padding-left:20px">
+{% for h in hits %}
+<li style="margin:8px 0">
+<button type="button" class="btn" style="text-align:left;width:100%;min-height:0;padding:8px 12px"
+        hx-get="/source/{{ h.passage_id }}" hx-target="#drawer">
+<b>{{ h.title }}</b> · {{ h.section }} · {{ t('library.page_short', page=h.page) }}
+{% if h.kind == 'commentary' %}<span class="pill" style="background:var(--chkbg);color:var(--chk)">{{ t('library.commentary') }}</span>{% endif %}
+<br><span class="note">{{ labels.get(h.corpus_id, h.corpus_id) }} — {{ h.text[:220] }}{% if h.text | length > 220 %}…{% endif %}</span>
+</button>
+</li>
+{% endfor %}
+</ol>
+{% endif %}

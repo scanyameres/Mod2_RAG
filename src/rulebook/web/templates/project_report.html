@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ t('dossier.report_link') }} · {{ p.name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/dossier.css">{% endblock %}
+{% block main %}
+<main>
+<div class="row noprint" style="justify-content:space-between">
+<div><div class="crumb"><a href="/projects">{{ t('dossier.projects_title') }}</a> › <a href="/p/{{ p.id }}">{{ p.name }}</a></div><h1>{{ t('dossier.report_link') }}</h1></div>
+<div class="row">
+<button class="btn" type="button" onclick="print()">{{ t('dossier.print') }}</button>
+<a class="btn" href="/p/{{ p.id }}/report.md" style="text-decoration:none">{{ t('dossier.export_md') }}</a>
+<a class="btn pri" href="/p/{{ p.id }}/report.pdf" style="text-decoration:none">{{ t('dossier.export_pdf') }}</a>
+</div>
+</div>
+<p class="note noprint">{{ t('dossier.report_hint') }}</p>
+<article class="report">
+{% set ns = namespace(list=false) %}
+{% for kind, text in blocks %}
+{% if kind in ('li', 'sub') and not ns.list %}<ul>{% set ns.list = true %}{% endif %}
+{% if kind not in ('li', 'sub') and ns.list %}</ul>{% set ns.list = false %}{% endif %}
+{% if kind == 'h1' %}<h2 style="margin-top:0">{{ text }}</h2>
+{% elif kind == 'h2' %}<h3>{{ text }}</h3>
+{% elif kind == 'li' %}<li>{{ text }}</li>
+{% elif kind == 'sub' %}<li class="sub">{{ text }}</li>
+{% elif kind == 'note' %}<p style="color:#555;font-size:13px">{{ text }}</p>
+{% else %}<p>{{ text }}</p>{% endif %}
+{% endfor %}
+{% if ns.list %}</ul>{% endif %}
+</article>
+</main>
+{% endblock %}

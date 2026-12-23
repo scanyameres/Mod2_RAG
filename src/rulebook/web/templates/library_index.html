@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}{{ t('library.title') }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/library.css">{% endblock %}
+{% block main %}
+<main class="lib">
+<div class="row" style="justify-content:space-between">
+<h1>{{ t('library.title') }}</h1>
+{% if visitor.is_admin %}<button class="btn pri" type="button" id="lib-add" aria-expanded="false" aria-controls="lib-addbox">{{ t('library.add') }}</button>{% endif %}
+</div>
+<p class="note">{{ t('library.intro') }}</p>
+
+<div class="stat">
+<div><strong>{{ totals.documents }}</strong>{{ t('library.documents') }}</div>
+<div><strong>{{ ((totals.pages) | num) }}</strong>{{ t('library.pages') }}</div>
+<div><strong>{{ ((totals.nodes) | num) }}</strong>{{ t('library.sections') }}</div>
+<div><strong>{{ ((totals.passages) | num) }}</strong>{{ t('library.passages') }}</div>
+<div><strong>{{ ((totals.commentary_passages) | num) }}</strong>{{ t('library.commentary_passages') }}</div>
+</div>
+
+{% if message %}<div class="flash ok" role="status">{{ t(message) }}</div>{% endif %}
+{% if error %}<div class="flash err" role="alert">{{ t(error, mb=max_mb) }}</div>{% endif %}
+{% if failed %}<div class="flash err" role="alert">{{ t('library.sync_failed', files=failed | join(', ')) }}</div>{% endif %}
+{% if empty %}<div class="flash warn" role="alert">{{ t('library.sync_empty', files=empty | join(', ')) }}</div>{% endif %}
+{% if not embedded %}<div class="flash warn" role="note">{{ t('library.keyword_only') }}</div>{% endif %}
+
+<form class="row" role="search" style="margin:14px 0 4px" hx-get="/library/search" hx-target="#lib-results"
+      hx-trigger="submit, change, input changed delay:500ms from:#lib-q" onsubmit="return false">
+<label class="hide" for="lib-q">{{ t('library.search_label') }}</label>
+<input class="f" id="lib-q" name="q" type="search" placeholder="{{ t('library.search_placeholder') }}" style="flex:1;min-width:220px;margin:0" autocomplete="off">
+<select class="f" name="corpus" aria-label="{{ t('library.search_corpus') }}" style="width:auto;margin:0">
+<option value="">{{ t('library.search_all') }}</option>
+{% for c, _docs in groups %}<option value="{{ c.id }}">{{ c.label(lang) }}</option>{% endfor %}
+</select>
+<button class="btn">{{ t('library.search_button') }}</button>
+</form>
+<div id="lib-results" aria-live="polite"></div>
+
+<div id="lib-run" class="zone hide" data-run="{{ run }}" data-done="{{ t('library.run_done') }}" role="status" aria-live="polite">
+<span class="spin" aria-hidden="true"></span> <span id="lib-run-text">{{ t('common.working') }}</span>
+<div class="bar" style="margin-top:8px"><i id="lib-run-bar" style="width:0;background:var(--cob)"></i></div>
+</div>
+
+{% if visitor.is_admin %}
+<section id="lib-addbox" class="zone hide" aria-labelledby="h-add" style="margin-top:12px">
+<h2 id="h-add">{{ t('library.add') }}</h2>
+<p class="note">{{ t('library.add_note', mb=max_mb) }}</p>
+<form method="post" action="/library/upload" enctype="multipart/form-data">
+<label class="f" for="lib-corpus">{{ t('library.corpus') }}</label>
+<select class="f" id="lib-corpus" name="corpus" required>
+{% for corpus, docs in groups %}<option value="{{ corpus.id }}">{{ corpus.label(lang) }}</option>{% endfor %}
+</select>
+<label class="f" for="lib-file">{{ t('library.file') }}</label>
+<input class="f" id="lib-file" type="file" name="file" accept="application/pdf,.pdf" required>
+<div class="row" style="margin-top:10px"><button class="btn pri">{{ t('library.ingest') }}</button></div>
+</form>
+<hr>
+<h3>{{ t('library.maintenance') }}</h3>
+<p class="note">{{ t('library.maintenance_note') }}</p>
+<div class="row" style="margin-top:8px">
+<a class="btn" href="/library/rebuild">{{ t('library.rebuild') }}</a>
+<a class="btn" href="/library/embed">{{ t('library.embed') }}</a>
+</div>
+</section>
+{% endif %}
+
+<div class="grid">
+<section class="panel" aria-labelledby="h-docs">
+<h2 id="h-docs">{{ t('library.documents_title') }}</h2>
+{% for corpus, docs in groups %}
+<section class="lib-corpus" aria-label="{{ corpus.label(lang) }}">
+<h3>{{ corpus.label(lang) }} <span class="note">· {{ t('library.n_documents', n=docs|length) }}</span></h3>
+<p class="note">{{ corpus.text(lang) }}</p>
+{% for d in docs %}
+<div class="doccard">
+<div>
+<a href="/library/doc/{{ d.id | urlencode }}"><strong>{{ d.title }}</strong></a>
+<div class="note">{{ t('library.doc_counts', pages=d.pages, sections=d.nodes, passages=d.passages, commentary=d.commentary_passages) }}
+· {% if d.structure == 'bookmarks' %}{{ t('library.structure_bookmarks') }}{% elif d.structure == 'headings' %}{{ t('library.structure_headings') }}{% else %}{{ t('library.structure_none') }}{% endif %}</div>
+</div>
+<div class="row lib-actions">
+<a href="/library/file/{{ d.id | urlencode }}" target="_blank" rel="noopener">{{ t('library.open_pdf') }}</a>
+<a href="/library/file/{{ d.id | urlencode }}?download=1">{{ t('common.download') }}</a>
+{% if visitor.is_admin %}<a href="/library/remove/{{ d.id | urlencode }}" class="lib-danger">{{ t('common.delete') }}</a>{% endif %}
+</div>
+</div>
+{% else %}
+<p class="note">{{ t('library.no_documents') }}</p>
+{% endfor %}
+</section>
+{% else %}
+<p class="note">{{ t('library.empty') }}</p>
+{% endfor %}
+</section>
+
+<aside class="panel" aria-labelledby="h-corpora">
+<h2 id="h-corpora">{{ t('library.by_jurisdiction') }}</h2>
+<p class="note">{{ t('library.by_jurisdiction_note') }}</p>
+<div class="tree">
+{% for corpus, docs in groups|sort(attribute='0.jurisdiction') %}
+{% set level = corpus.jurisdiction.count('/') %}
+<div class="i{{ level }} j">{{ corpus.jurisdiction }} · {{ corpus.label(lang) }} <span class="note">{{ t('library.n_documents', n=docs|length) }}</span></div>
+{% endfor %}
+</div>
+</aside>
+</div>
+</main>
+{% endblock %}
+{% block scripts %}<script src="/static/library.js" defer></script>{% endblock %}

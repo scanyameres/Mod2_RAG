@@ -1,0 +1,2336 @@
+{
+ "generated": "2026-12-23",
+ "model": "anthropic/claude-haiku-5.5",
+ "project": {
+  "name": {
+   "en": "Office building, Terrassa",
+   "ca": "Edifici d'oficines, Terrassa",
+   "de": "Bürogebäude, Terrassa"
+  },
+  "brief": {
+   "en": "New office building in Terrassa: ground floor + 4, basement car park, café open to the public. Invented example.",
+   "ca": "Edifici d'oficines de nova planta a Terrassa: planta baixa + 4, aparcament soterrani, cafeteria oberta al públic. Exemple inventat.",
+   "de": "Neubau eines Bürogebäudes in Terrassa: Erdgeschoss + 4, Tiefgarage, öffentliches Café. Erfundenes Beispiel."
+  },
+  "jurisdiction": "es/ct/terrassa",
+  "files": [
+   {
+    "file_name": "project_office_terrassa.pdf",
+    "text": "Project brief - New office building, Terrassa\nClient: invented example for testing the Building Rules Assistant.\nSite\nUrban plot of 1,200 m² in Terrassa (Barcelona), on a street corner, zoned for tertiary use in the\nPOUM. Flat terrain, existing buildings on two sides.\nBuilding\nNew office building with ground floor + 4 upper floors and one basement car park (about 30\nspaces). Gross floor area about 4,000 m². Reinforced concrete structure, flat accessible roof with\nphotovoltaic panels. Ground floor: lobby and a small café open to the public. Upper floors:\nopen-plan offices, meeting rooms and toilets on each floor. Expected occupancy: about 300\npeople.\nExpectations\n- Fully accessible for people with reduced mobility, including the roof terrace.\n- Fire safety: evacuation routes, sector sizes and fire resistance of the structure and the car park\nto be checked.\n- High energy performance (nearly zero-energy building), with natural light and mechanical\nventilation with heat recovery.\n- Good acoustic comfort between offices and towards the street.\n- Maximum height and setbacks as allowed by the local zoning rules.\n"
+   }
+  ]
+ },
+ "facts": [
+  {
+   "key": "use",
+   "value": {
+    "en": "offices; ground-floor café open to the public",
+    "ca": "oficines; cafeteria a la planta baixa oberta al públic",
+    "de": "Büros; öffentlich zugängliches Café im Erdgeschoss"
+   },
+   "source": "brief",
+   "quote": "New office building",
+   "confirmed": 1
+  },
+  {
+   "key": "works",
+   "value": {
+    "en": "new building",
+    "ca": "obra nova",
+    "de": "Neubau"
+   },
+   "source": "brief",
+   "quote": "New office building",
+   "confirmed": 1
+  },
+  {
+   "key": "built_area_m2",
+   "value": "4000",
+   "source": "brief",
+   "quote": "Gross floor area about 4,000 m².",
+   "confirmed": 1
+  },
+  {
+   "key": "floors_above",
+   "value": "5",
+   "source": "brief",
+   "quote": "ground floor + 4 upper floors",
+   "confirmed": 1
+  },
+  {
+   "key": "floors_below",
+   "value": "1",
+   "source": "brief",
+   "quote": "one basement car park",
+   "confirmed": 1
+  },
+  {
+   "key": "evacuation_height_m",
+   "value": "",
+   "source": "brief",
+   "quote": "",
+   "confirmed": 0
+  },
+  {
+   "key": "occupancy",
+   "value": "300",
+   "source": "brief",
+   "quote": "Expected occupancy: about 300",
+   "confirmed": 1
+  },
+  {
+   "key": "structure",
+   "value": {
+    "en": "reinforced concrete",
+    "ca": "formigó armat",
+    "de": "Stahlbeton"
+   },
+   "source": "brief",
+   "quote": "Reinforced concrete structure",
+   "confirmed": 1
+  },
+  {
+   "key": "car_park",
+   "value": {
+    "en": "basement, about 30 spaces",
+    "ca": "soterrani, unes 30 places",
+    "de": "Untergeschoss, etwa 30 Stellplätze"
+   },
+   "source": "brief",
+   "quote": "one basement car park",
+   "confirmed": 1
+  },
+  {
+   "key": "dwellings",
+   "value": {
+    "en": "none",
+    "ca": "cap",
+    "de": "keine"
+   },
+   "source": "brief",
+   "quote": "",
+   "confirmed": 0
+  },
+  {
+   "key": "protected_building",
+   "value": "",
+   "source": "brief",
+   "quote": "",
+   "confirmed": 0
+  },
+  {
+   "key": "poum_zone",
+   "value": "",
+   "source": "brief",
+   "quote": "",
+   "confirmed": 0
+  },
+  {
+   "key": "licence_date",
+   "value": "",
+   "source": "brief",
+   "quote": "",
+   "confirmed": 0
+  }
+ ],
+ "decisions": [
+  {
+   "document_id": "cte/DB Seguridad Estructural Acciones en la Edificación.pdf",
+   "verdict": "applies",
+   "reason": {
+    "en": "A new five-storey reinforced-concrete office building with a public café and a basement car park in Terrassa needs its structural actions determined under this document, including basement earth loads, wind, snow, and accidental actions.",
+    "ca": "Un nou edifici d'oficines de formigó armat de cinc plantes amb una cafeteria pública i un aparcament al soterrani a Terrassa ha de determinar les seves accions estructurals segons aquest document, incloent-hi les càrregues de terres del soterrani, el vent, la neu i les accions accidentals.",
+    "de": "Ein neues fünfgeschossiges Stahlbeton-Bürogebäude mit öffentlichem Café und Tiefgarage in Terrassa muss seine Tragwerkseinwirkungen nach diesem Dokument ermitteln, einschließlich Erddruck auf das Untergeschoss, Wind, Schnee und außergewöhnlicher Einwirkungen."
+   },
+   "quote": "",
+   "facts_used": [
+    "use",
+    "works",
+    "floors_above",
+    "floors_below",
+    "structure",
+    "car_park",
+    "occupancy"
+   ],
+   "sections": [
+    {
+     "id": 2669,
+     "title": "1 Generalidades",
+     "page_start": 5
+    },
+    {
+     "id": 2670,
+     "title": "1.1 Ámbito de aplicación",
+     "page_start": 5
+    },
+    {
+     "id": 2671,
+     "title": "2 Acciones permanentes",
+     "page_start": 7
+    },
+    {
+     "id": 2672,
+     "title": "2.1 Peso propio",
+     "page_start": 7
+    },
+    {
+     "id": 2673,
+     "title": "2.2 Pretensado",
+     "page_start": 7
+    },
+    {
+     "id": 2674,
+     "title": "2.3 Acciones del terreno",
+     "page_start": 7
+    },
+    {
+     "id": 2675,
+     "title": "3 Acciones variables",
+     "page_start": 9
+    },
+    {
+     "id": 2676,
+     "title": "3.1 Sobrecarga de uso",
+     "page_start": 9
+    },
+    {
+     "id": 2679,
+     "title": "3.2 Acciones sobre barandillas y elementos divisorios",
+     "page_start": 10
+    },
+    {
+     "id": 2680,
+     "title": "3.3 Viento",
+     "page_start": 11
+    },
+    {
+     "id": 2686,
+     "title": "3.4 Acciones térmicas",
+     "page_start": 14
+    },
+    {
+     "id": 2689,
+     "title": "3.5 Nieve",
+     "page_start": 14
+    },
+    {
+     "id": 2694,
+     "title": "4 Acciones accidentales",
+     "page_start": 17
+    },
+    {
+     "id": 2695,
+     "title": "4.1 Sismo",
+     "page_start": 17
+    },
+    {
+     "id": 2696,
+     "title": "4.2 Incendio",
+     "page_start": 17
+    },
+    {
+     "id": 2697,
+     "title": "4.3 Impacto",
+     "page_start": 17
+    },
+    {
+     "id": 2700,
+     "title": "4.4. Otras acciones accidentales",
+     "page_start": 18
+    },
+    {
+     "id": 2701,
+     "title": "Anejo A. Terminología",
+     "page_start": 19
+    },
+    {
+     "id": 2702,
+     "title": "Anejo B. Notaciones y unidades",
+     "page_start": 21
+    },
+    {
+     "id": 2703,
+     "title": "B.1 Notaciones",
+     "page_start": 21
+    },
+    {
+     "id": 2704,
+     "title": "B.3 Unidades",
+     "page_start": 21
+    },
+    {
+     "id": 2705,
+     "title": "Anejo C. Prontuario de pesos y coeficientes de rozamiento interno",
+     "page_start": 23
+    },
+    {
+     "id": 2706,
+     "title": "Anejo D. Acción del viento",
+     "page_start": 27
+    },
+    {
+     "id": 2707,
+     "title": "D.1 Presión dinámica",
+     "page_start": 27
+    },
+    {
+     "id": 2708,
+     "title": "D.2 Coeficiente de exposición",
+     "page_start": 28
+    },
+    {
+     "id": 2709,
+     "title": "D.3 Coeficientes de presión exterior",
+     "page_start": 28
+    },
+    {
+     "id": 2710,
+     "title": "Anejo E. Datos climáticos",
+     "page_start": 45
+    }
+   ]
+  },
+  {
+   "document_id": "cte/DB Seguridad Estructural Acero.pdf",
+   "verdict": "check",
+   "reason": {
+    "en": "The document covers structural steel elements in buildings, but the project's main structure is reinforced concrete, and no project fact confirms whether any steel elements (such as connections, canopies, stairs or secondary framing) are included, so the scope depends on an unconfirmed fact.",
+    "ca": "El document cobreix elements estructurals d'acer en edificis, però l'estructura principal del projecte és de formigó armat, i cap fet del projecte confirma si hi ha elements d'acer (com ara unions, marquesines, escales o bigues secundàries) inclosos, de manera que l'abast depèn d'un fet no confirmat.",
+    "de": "Das Dokument behandelt tragende Stahlbauteile in Gebäuden, das Hauptragwerk des Projekts ist jedoch Stahlbeton, und keine Projektangabe bestätigt, ob Stahlbauteile (etwa Anschlüsse, Vordächer, Treppen oder Sekundärtragwerke) enthalten sind; der Anwendungsbereich hängt daher von einer noch nicht bestätigten Angabe ab."
+   },
+   "quote": "",
+   "facts_used": [
+    "structure",
+    "use",
+    "works"
+   ],
+   "sections": [
+    {
+     "id": 2711,
+     "title": "1 Generalidades",
+     "page_start": 5
+    },
+    {
+     "id": 2712,
+     "title": "1.1 Ámbito de aplicación y consideraciones previas",
+     "page_start": 5
+    },
+    {
+     "id": 2713,
+     "title": "1.2 Condiciones particulares para el cumplimiento del DB-SE-A",
+     "page_start": 5
+    },
+    {
+     "id": 2714,
+     "title": "2 Bases de cálculo",
+     "page_start": 7
+    },
+    {
+     "id": 2715,
+     "title": "2.1 Generalidades",
+     "page_start": 7
+    },
+    {
+     "id": 2716,
+     "title": "2.2 Verificaciones",
+     "page_start": 7
+    },
+    {
+     "id": 2730,
+     "title": "3 Durabilidad",
+     "page_start": 11
+    },
+    {
+     "id": 2731,
+     "title": "4 Materiales",
+     "page_start": 13
+    },
+    {
+     "id": 2732,
+     "title": "4.1 Generalidades",
+     "page_start": 13
+    },
+    {
+     "id": 2733,
+     "title": "4.2 Aceros en chapas y perfiles",
+     "page_start": 13
+    },
+    {
+     "id": 2737,
+     "title": "5 Análisis estructural",
+     "page_start": 17
+    },
+    {
+     "id": 2751,
+     "title": "6 Estados límite últimos",
+     "page_start": 31
+    },
+    {
+     "id": 2793,
+     "title": "8 Uniones",
+     "page_start": 61
+    },
+    {
+     "id": 2833,
+     "title": "10 Ejecución",
+     "page_start": 111
+    },
+    {
+     "id": 2887,
+     "title": "12 Control de calidad",
+     "page_start": 135
+    }
+   ]
+  },
+  {
+   "document_id": "cte/DB Seguridad Estructural Cimientos.pdf",
+   "verdict": "applies",
+   "reason": {
+    "en": "The project is a new reinforced-concrete office building in Terrassa with five storeys above ground and a basement car park, so its foundations and any basement retaining elements fall within this DB's structural-safety scope, and the foundation type and excavation method are not yet known.",
+    "ca": "El projecte és un nou edifici d'oficines de formigó armat a Terrassa amb cinc plantes sobre rasant i un aparcament al soterrani, de manera que les fonamentacions i qualsevol element de contenció del soterrani entren dins de l'abast de seguretat estructural d'aquest DB; el tipus de fonamentació i el mètode d'excavació encara no es coneixen.",
+    "de": "Das Projekt ist ein neues Stahlbeton-Bürogebäude in Terrassa mit fünf oberirdischen Geschossen und einer Tiefgarage; daher fallen seine Gründungen und alle Stützbauteile des Untergeschosses in den Anwendungsbereich dieses DB zur Standsicherheit. Gründungsart und Aushubverfahren sind noch nicht bekannt."
+   },
+   "quote": "",
+   "facts_used": [
+    "works",
+    "structure",
+    "floors_above",
+    "floors_below",
+    "built_area_m2",
+    "car_park"
+   ],
+   "sections": [
+    {
+     "id": 2912,
+     "title": "1 Generalidades",
+     "page_start": 5
+    },
+    {
+     "id": 2913,
+     "title": "1.1 Ámbito de aplicación",
+     "page_start": 5
+    },
+    {
+     "id": 2914,
+     "title": "1.2 Condiciones particulares para el cumplimiento del DB-SE-C",
+     "page_start": 5
+    },
+    {
+     "id": 2915,
+     "title": "2 Bases de cálculo",
+     "page_start": 6
+    },
+    {
+     "id": 2916,
+     "title": "2.1 Generalidades",
+     "page_start": 6
+    },
+    {
+     "id": 2917,
+     "title": "2.2 Método de los estados límite",
+     "page_start": 6
+    },
+    {
+     "id": 2920,
+     "title": "2.3 Variables básicas",
+     "page_start": 7
+    },
+    {
+     "id": 2926,
+     "title": "2.4 Verificaciones basadas en el formato de los coeficientes parciales",
+     "page_start": 9
+    },
+    {
+     "id": 2930,
+     "title": "3 Estudio geotécnico",
+     "page_start": 16
+    },
+    {
+     "id": 2931,
+     "title": "3.1 Generalidades",
+     "page_start": 16
+    },
+    {
+     "id": 2932,
+     "title": "3.2 Reconocimiento del terreno",
+     "page_start": 16
+    },
+    {
+     "id": 2939,
+     "title": "3.3 Contenido del estudio geotécnico",
+     "page_start": 21
+    },
+    {
+     "id": 2940,
+     "title": "3.4 Confirmación del estudio geotécnico antes de la ejecución",
+     "page_start": 23
+    },
+    {
+     "id": 2941,
+     "title": "4 Cimentaciones directas",
+     "page_start": 24
+    },
+    {
+     "id": 2942,
+     "title": "4.1 Definiciones y tipologías",
+     "page_start": 24
+    },
+    {
+     "id": 2948,
+     "title": "4.2 Análisis y dimensionado",
+     "page_start": 28
+    },
+    {
+     "id": 2952,
+     "title": "4.3 Presión admisible y de hundimiento",
+     "page_start": 35
+    },
+    {
+     "id": 2957,
+     "title": "4.4 Asiento de las cimentaciones directas",
+     "page_start": 40
+    },
+    {
+     "id": 2958,
+     "title": "4.5 Condiciones constructivas",
+     "page_start": 41
+    },
+    {
+     "id": 2962,
+     "title": "4.6 Control",
+     "page_start": 44
+    },
+    {
+     "id": 2968,
+     "title": "5 Cimentaciones profundas",
+     "page_start": 47
+    },
+    {
+     "id": 2969,
+     "title": "5.1 Definiciones y tipologías",
+     "page_start": 47
+    },
+    {
+     "id": 2973,
+     "title": "5.2 Acciones a considerar",
+     "page_start": 49
+    },
+    {
+     "id": 2977,
+     "title": "5.3 Análisis y dimensionado",
+     "page_start": 53
+    },
+    {
+     "id": 2986,
+     "title": "5.4 Condiciones constructivas y de control",
+     "page_start": 59
+    },
+    {
+     "id": 2991,
+     "title": "6 Elementos de contención",
+     "page_start": 64
+    },
+    {
+     "id": 2992,
+     "title": "6.1 Definiciones y tipologías",
+     "page_start": 64
+    },
+    {
+     "id": 2995,
+     "title": "6.2 Acciones a considerar y datos geométricos",
+     "page_start": 67
+    },
+    {
+     "id": 3003,
+     "title": "6.3 Análisis y dimensionado",
+     "page_start": 77
+    },
+    {
+     "id": 3007,
+     "title": "6.4 Condiciones constructivas y de control",
+     "page_start": 94
+    },
+    {
+     "id": 3010,
+     "title": "7 Acondicionamiento del terreno",
+     "page_start": 98
+    },
+    {
+     "id": 3011,
+     "title": "7.1 Criterios básicos",
+     "page_start": 98
+    },
+    {
+     "id": 3012,
+     "title": "7.2 Excavaciones",
+     "page_start": 98
+    },
+    {
+     "id": 3017,
+     "title": "7.3 Rellenos",
+     "page_start": 100
+    },
+    {
+     "id": 3022,
+     "title": "7.4 Gestión del agua",
+     "page_start": 102
+    },
+    {
+     "id": 3026,
+     "title": "8 Mejora o refuerzo del terreno",
+     "page_start": 103
+    },
+    {
+     "id": 3027,
+     "title": "8.1 Generalidades",
+     "page_start": 103
+    },
+    {
+     "id": 3028,
+     "title": "8.2 Condiciones iniciales del terreno",
+     "page_start": 104
+    },
+    {
+     "id": 3029,
+     "title": "8.3 Elección del procedimiento de mejora o refuerzo del terreno",
+     "page_start": 104
+    },
+    {
+     "id": 3030,
+     "title": "8.4 Condiciones constructivas y de control",
+     "page_start": 104
+    },
+    {
+     "id": 3031,
+     "title": "9 Anclajes al terreno",
+     "page_start": 104
+    },
+    {
+     "id": 3032,
+     "title": "9.1 Definiciones y tipologías",
+     "page_start": 104
+    },
+    {
+     "id": 3033,
+     "title": "9.2 Acciones a considerar y datos geométricos",
+     "page_start": 105
+    },
+    {
+     "id": 3034,
+     "title": "9.3 Análisis y dimensionado",
+     "page_start": 105
+    },
+    {
+     "id": 3037,
+     "title": "9.4 Condiciones constructivas y de control",
+     "page_start": 107
+    },
+    {
+     "id": 3038,
+     "title": "Anejo A. Terminología",
+     "page_start": 108
+    },
+    {
+     "id": 3039,
+     "title": "Anejo B. Notación y unidades",
+     "page_start": 112
+    },
+    {
+     "id": 3040,
+     "title": "Anejo C. Técnicas de prospección",
+     "page_start": 114
+    },
+    {
+     "id": 3041,
+     "title": "C.1 Calicatas",
+     "page_start": 114
+    },
+    {
+     "id": 3042,
+     "title": "C.2 Sondeos mecánicos",
+     "page_start": 114
+    },
+    {
+     "id": 3043,
+     "title": "C.3 Pruebas continuas de penetración",
+     "page_start": 115
+    },
+    {
+     "id": 3044,
+     "title": "C.4 Geofísica",
+     "page_start": 115
+    },
+    {
+     "id": 3045,
+     "title": "Anejo D. Criterios de clasificación, correlaciones y valores orientativos tabulados de referencia",
+     "page_start": 118
+    },
+    {
+     "id": 3046,
+     "title": "D.1 Criterios de clasificación",
+     "page_start": 118
+    },
+    {
+     "id": 3047,
+     "title": "Anejo E. Interacción suelo-estructura",
+     "page_start": 130
+    },
+    {
+     "id": 3048,
+     "title": "E.1 Concepto de rigidez relativa terreno-estructura",
+     "page_start": 130
+    },
+    {
+     "id": 3049,
+     "title": "E.2 Estimación de las condiciones de rigidez relativa terrenoestructura",
+     "page_start": 131
+    },
+    {
+     "id": 3050,
+     "title": "E.3 Criterios de rigidez para cimentaciones directas",
+     "page_start": 131
+    },
+    {
+     "id": 3051,
+     "title": "E.4 Otros factores a considerar en la interacción suelo-estructura",
+     "page_start": 133
+    },
+    {
+     "id": 3055,
+     "title": "E.5 Modelos de interacción. Módulo de balasto",
+     "page_start": 135
+    },
+    {
+     "id": 3056,
+     "title": "Anejo F. Modelos de referencia para el cálculo de cimentaciones y elementos de contención",
+     "page_start": 138
+    },
+    {
+     "id": 3057,
+     "title": "F.1. Cimentaciones directas",
+     "page_start": 138
+    },
+    {
+     "id": 3060,
+     "title": "F.2. Cimentaciones profundas",
+     "page_start": 145
+    },
+    {
+     "id": 3069,
+     "title": "F.3. Elementos de contención",
+     "page_start": 157
+    },
+    {
+     "id": 3071,
+     "title": "Anejo G. Normas de referencia",
+     "page_start": 164
+    }
+   ]
+  },
+  {
+   "document_id": "cte/DB Seguridad Estructural Fábrica.pdf",
+   "verdict": "check",
+   "reason": {
+    "en": "The project is a new reinforced-concrete building, which the scope does not exclude, but DB SE-F applies only to load-bearing masonry walls, and whether the project has any such walls (for example brick or block perimeter or party walls) is not confirmed.",
+    "ca": "El projecte és un nou edifici de formigó armat, cosa que l'abast no exclou, però el DB SE-F només s'aplica a murs de fàbrica portants, i no es confirma si el projecte té aquest tipus de murs (per exemple, murs perimetrals o mitgers de maó o bloc).",
+    "de": "Das Projekt ist ein neuer Stahlbetonbau, den der Anwendungsbereich nicht ausschließt; DB SE-F gilt jedoch nur für tragende Mauerwerkswände. Ob das Projekt solche Wände besitzt (z. B. Außenwände oder Gebäudetrennwände aus Ziegel- oder Hohlblocksteinen), ist nicht bestätigt."
+   },
+   "quote": "",
+   "facts_used": [
+    "structure",
+    "works",
+    "use"
+   ],
+   "sections": [
+    {
+     "id": 3073,
+     "title": "1.1 Ámbito de aplicación",
+     "page_start": 5
+    },
+    {
+     "id": 3074,
+     "title": "1.2 Consideraciones previas",
+     "page_start": 5
+    },
+    {
+     "id": 3076,
+     "title": "2 Bases de cálculo",
+     "page_start": 7
+    },
+    {
+     "id": 3079,
+     "title": "2.3 Capacidad portante",
+     "page_start": 7
+    },
+    {
+     "id": 3081,
+     "title": "3 Durabilidad",
+     "page_start": 9
+    },
+    {
+     "id": 3082,
+     "title": "3.1 Clase de exposición",
+     "page_start": 9
+    },
+    {
+     "id": 3099,
+     "title": "5 Comportamiento estructural",
+     "page_start": 19
+    },
+    {
+     "id": 3101,
+     "title": "5.2 Muros sometidos predominantemente a carga vertical",
+     "page_start": 19
+    },
+    {
+     "id": 3129,
+     "title": "6.1 Tipos de muros",
+     "page_start": 35
+    },
+    {
+     "id": 3131,
+     "title": "7.1 Ejecución de muros",
+     "page_start": 39
+    }
+   ]
+  },
+  {
+   "document_id": "cte/DB Seguridad Estructural Madera.pdf",
+   "verdict": "not_applicable",
+   "reason": {
+    "en": "The document's scope covers only timber structural elements, and the confirmed structure of this new building is reinforced concrete, so no timber structural elements are indicated.",
+    "ca": "L'abast del document cobreix només elements estructurals de fusta, i l'estructura confirmada d'aquest nou edifici és de formigó armat, de manera que no s'indiquen elements estructurals de fusta.",
+    "de": "Der Anwendungsbereich des Dokuments umfasst nur tragende Holzbauteile; die bestätigte Tragstruktur dieses Neubaus ist Stahlbeton, daher sind keine tragenden Holzbauteile vorgesehen."
+   },
+   "quote": "El campo de aplicación de este DB es el de la verificación de la seguridad de los elementos estructurales de madera en edificación.",
+   "facts_used": [
+    "structure",
+    "works"
+   ],
+   "sections": []
+  },
+  {
+   "document_id": "cte/DB Seguridad Estructural.pdf",
+   "verdict": "applies",
+   "reason": {
+    "en": "The project is a new reinforced-concrete office building with a public café and basement car park in Terrassa, and the document's scope covers all building types, so its structural safety and serviceability rules apply; Annex D on existing buildings does not, because the works are new construction.",
+    "ca": "El projecte és un nou edifici d'oficines de formigó armat amb una cafeteria pública i un aparcament al soterrani a Terrassa, i l'abast del document cobreix tots els tipus d'edificis, de manera que s'hi apliquen les seves normes de seguretat i aptitud al servei estructural; l'Annex D sobre edificis existents no s'aplica, perquè les obres són de nova construcció.",
+    "de": "Das Projekt ist ein neues Stahlbeton-Bürogebäude mit öffentlichem Café und Tiefgarage in Terrassa; der Anwendungsbereich des Dokuments umfasst alle Gebäudetypen, daher gelten seine Regeln zu Standsicherheit und Gebrauchstauglichkeit. Anhang D zu bestehenden Gebäuden gilt nicht, da es sich um einen Neubau handelt."
+   },
+   "quote": "",
+   "facts_used": [
+    "use",
+    "works",
+    "structure"
+   ],
+   "sections": [
+    {
+     "id": 3339,
+     "title": "Introducción",
+     "page_start": 3
+    },
+    {
+     "id": 3340,
+     "title": "I Objeto",
+     "page_start": 3
+    },
+    {
+     "id": 3341,
+     "title": "II Ámbito de aplicación",
+     "page_start": 3
+    },
+    {
+     "id": 3342,
+     "title": "III Criterios generales de aplicación",
+     "page_start": 3
+    },
+    {
+     "id": 3343,
+     "title": "IV Condiciones particulares para el cumplimiento del DB-SE",
+     "page_start": 4
+    },
+    {
+     "id": 3344,
+     "title": "V Terminología",
+     "page_start": 4
+    },
+    {
+     "id": 3345,
+     "title": "1 Generalidades",
+     "page_start": 7
+    },
+    {
+     "id": 3346,
+     "title": "1.1 Ámbito de aplicación y consideraciones previas",
+     "page_start": 7
+    },
+    {
+     "id": 3347,
+     "title": "1.2 Prescripciones aplicables conjuntamente con DB-SE",
+     "page_start": 7
+    },
+    {
+     "id": 3348,
+     "title": "2 Documentación",
+     "page_start": 9
+    },
+    {
+     "id": 3349,
+     "title": "2.1 Documentación del proyecto",
+     "page_start": 9
+    },
+    {
+     "id": 3353,
+     "title": "2.2 Documentación final de la obra",
+     "page_start": 10
+    },
+    {
+     "id": 3354,
+     "title": "2.3 Instrucciones de uso y plan de mantenimiento",
+     "page_start": 10
+    },
+    {
+     "id": 3355,
+     "title": "3 Análisis estructural y dimensionado",
+     "page_start": 11
+    },
+    {
+     "id": 3356,
+     "title": "3.1 Generalidades",
+     "page_start": 11
+    },
+    {
+     "id": 3357,
+     "title": "3.2 Estados límite",
+     "page_start": 11
+    },
+    {
+     "id": 3360,
+     "title": "3.3 Variables básicas",
+     "page_start": 12
+    },
+    {
+     "id": 3365,
+     "title": "3.4 Modelos para el análisis estructural",
+     "page_start": 13
+    },
+    {
+     "id": 3366,
+     "title": "3.5 Verificaciones",
+     "page_start": 14
+    },
+    {
+     "id": 3367,
+     "title": "4 Verificaciones basadas en coeficientes parciales",
+     "page_start": 15
+    },
+    {
+     "id": 3368,
+     "title": "4.1 Generalidades",
+     "page_start": 15
+    },
+    {
+     "id": 3369,
+     "title": "4.2 Capacidad portante",
+     "page_start": 15
+    },
+    {
+     "id": 3374,
+     "title": "4.3 Aptitud al servicio",
+     "page_start": 17
+    },
+    {
+     "id": 3379,
+     "title": "4.4 Efectos del tiempo",
+     "page_start": 20
+    },
+    {
+     "id": 3383,
+     "title": "5 Verificaciones basadas en métodos experimentales",
+     "page_start": 21
+    },
+    {
+     "id": 3384,
+     "title": "5.1 Generalidades",
+     "page_start": 21
+    },
+    {
+     "id": 3385,
+     "title": "5.2 Planteamiento experimental",
+     "page_start": 21
+    },
+    {
+     "id": 3386,
+     "title": "5.3 Evaluación de los resultados",
+     "page_start": 21
+    },
+    {
+     "id": 3389,
+     "title": "Anejo A Terminología",
+     "page_start": 23
+    },
+    {
+     "id": 3390,
+     "title": "Anejo B Notaciones",
+     "page_start": 25
+    },
+    {
+     "id": 3391,
+     "title": "B.1 Notaciones",
+     "page_start": 25
+    },
+    {
+     "id": 3392,
+     "title": "Anejo C Principios de los métodos probabilistas explícito e implícito",
+     "page_start": 27
+    },
+    {
+     "id": 3393,
+     "title": "C.1 Objetivos y campo de aplicación",
+     "page_start": 27
+    }
+   ]
+  },
+  {
+   "document_id": "cte/Dcc Ahorro de Energía.pdf",
+   "verdict": "applies",
+   "reason": {
+    "en": "The project is a new building (offices and a public café, 4000 m², 5 floors above ground and 1 below, with a 30-space car park) in Terrassa, so the HE 0 scope for new construction applies; none of the scope exclusions (provisional, isolated under 50 m², industrial, agricultural) match, and the protected-building status is unknown but would only exclude parts of the building.",
+    "ca": "El projecte és un nou edifici (oficines i una cafeteria pública, 4000 m², 5 plantes sobre rasant i 1 de soterrani, amb un aparcament de 30 places) a Terrassa, de manera que s'aplica l'abast de HE 0 per a nova construcció; cap de les exclusions de l'abast (provisional, aïllat de menys de 50 m², industrial, agrícola) no coincideix, i l'estat de protecció de l'edifici és desconegut, però només excluiria parts de l'edifici.",
+    "de": "Das Projekt ist ein Neubau (Büros und ein öffentliches Café, 4000 m², 5 oberirdische und 1 unterirdisches Geschoss, mit 30 Stellplätzen) in Terrassa; daher gilt der Anwendungsbereich von HE 0 für Neubauten. Keiner der Ausschlussgründe (provisorisch, freistehend unter 50 m², industriell, landwirtschaftlich) trifft zu; der Schutzstatus des Gebäudes ist unbekannt, würde aber nur Teile des Gebäudes ausschließen."
+   },
+   "quote": "",
+   "facts_used": [
+    "works",
+    "use",
+    "built_area_m2",
+    "car_park",
+    "floors_above",
+    "floors_below"
+   ],
+   "sections": [
+    {
+     "id": 3444,
+     "title": "II Ámbito de aplicación",
+     "page_start": 4
+    },
+    {
+     "id": 3447,
+     "title": "V Condiciones particulares para el cumplimiento del DB-HE",
+     "page_start": 5
+    },
+    {
+     "id": 3448,
+     "title": "VI Términos y definiciones",
+     "page_start": 5
+    },
+    {
+     "id": 3449,
+     "title": "Sección HE 0 Limitación del consumo energético",
+     "page_start": 9
+    },
+    {
+     "id": 3450,
+     "title": "1 Ámbito de aplicación",
+     "page_start": 9
+    },
+    {
+     "id": 3451,
+     "title": "2 Caracterización de la exigencia",
+     "page_start": 10
+    },
+    {
+     "id": 3452,
+     "title": "3 Cuantificación de la exigencia",
+     "page_start": 10
+    },
+    {
+     "id": 3455,
+     "title": "4 Procedimiento y datos para la determinación del consumo energético",
+     "page_start": 11
+    },
+    {
+     "id": 3462,
+     "title": "5 Justificación de la exigencia",
+     "page_start": 14
+    },
+    {
+     "id": 3463,
+     "title": "6 Construcción, mantenimiento y conservación",
+     "page_start": 14
+    },
+    {
+     "id": 3468,
+     "title": "Sección HE 1 Condiciones para el control de la demanda energética",
+     "page_start": 16
+    },
+    {
+     "id": 3469,
+     "title": "1 Ámbito de aplicación",
+     "page_start": 16
+    },
+    {
+     "id": 3470,
+     "title": "2 Caracterización de la exigencia",
+     "page_start": 16
+    },
+    {
+     "id": 3471,
+     "title": "3 Cuantificación de la exigencia",
+     "page_start": 17
+    },
+    {
+     "id": 3475,
+     "title": "4 Justificación de la exigencia",
+     "page_start": 20
+    },
+    {
+     "id": 3476,
+     "title": "5 Construcción, mantenimiento y conservación",
+     "page_start": 21
+    },
+    {
+     "id": 3484,
+     "title": "Sección HE 2 Condiciones de las instalaciones térmicas",
+     "page_start": 24
+    },
+    {
+     "id": 3485,
+     "title": "Sección HE 3 Condiciones de las instalaciones de iluminación",
+     "page_start": 25
+    },
+    {
+     "id": 3486,
+     "title": "1 Ámbito de aplicación",
+     "page_start": 25
+    },
+    {
+     "id": 3487,
+     "title": "2 Caracterización de la exigencia",
+     "page_start": 25
+    },
+    {
+     "id": 3488,
+     "title": "3 Cuantificación de la exigencia",
+     "page_start": 26
+    },
+    {
+     "id": 3493,
+     "title": "Sección HE 4 Contribución mínima de energía renovable para cubrir la demanda de agua caliente sanitaria",
+     "page_start": 31
+    },
+    {
+     "id": 3494,
+     "title": "1 Ámbito de aplicación",
+     "page_start": 31
+    },
+    {
+     "id": 3495,
+     "title": "2 Caracterización de la exigencia",
+     "page_start": 31
+    },
+    {
+     "id": 3496,
+     "title": "3 Cuantificación de la exigencia",
+     "page_start": 32
+    },
+    {
+     "id": 3499,
+     "title": "Sección HE 6 Dotaciones mínimas para la infraestructura de recarga de vehículos eléctricos",
+     "page_start": 37
+    },
+    {
+     "id": 3500,
+     "title": "1 Ámbito de aplicación",
+     "page_start": 37
+    },
+    {
+     "id": 3501,
+     "title": "2 Caracterización de la exigencia",
+     "page_start": 37
+    },
+    {
+     "id": 3502,
+     "title": "3 Cuantificación de la exigencia",
+     "page_start": 38
+    },
+    {
+     "id": 3503,
+     "title": "4 Justificación de la exigencia",
+     "page_start": 38
+    },
+    {
+     "id": 3504,
+     "title": "5 Construcción, mantenimiento y conservación",
+     "page_start": 38
+    },
+    {
+     "id": 3510,
+     "title": "Anejo B Zonas climáticas",
+     "page_start": 50
+    },
+    {
+     "id": 3511,
+     "title": "1 Zonas climáticas",
+     "page_start": 50
+    },
+    {
+     "id": 3512,
+     "title": "2 Clima de referencia",
+     "page_start": 51
+    },
+    {
+     "id": 3513,
+     "title": "Anejo C Consideraciones para la definición de la envolvente térmica",
+     "page_start": 52
+    },
+    {
+     "id": 3514,
+     "title": "Anejo D Condiciones operacionales y perfiles de uso",
+     "page_start": 53
+    },
+    {
+     "id": 3515,
+     "title": "Anejo E Valores orientativos de transmitancia",
+     "page_start": 55
+    },
+    {
+     "id": 3516,
+     "title": "Anejo F Demanda de referencia de ACS",
+     "page_start": 56
+    },
+    {
+     "id": 3517,
+     "title": "Anejo G Temperatura del agua de red",
+     "page_start": 58
+    },
+    {
+     "id": 3518,
+     "title": "1 Temperatura media mensual del agua de red",
+     "page_start": 58
+    },
+    {
+     "id": 3519,
+     "title": "Anejo H Determinación de la permeabilidad al aire del edificio",
+     "page_start": 60
+    },
+    {
+     "id": 3520,
+     "title": "1 Determinación mediante ensayo",
+     "page_start": 60
+    },
+    {
+     "id": 3521,
+     "title": "2 Determinación mediante valores de referencia",
+     "page_start": 60
+    }
+   ]
+  },
+  {
+   "document_id": "cte/Dcc Protección frente al Ruido.pdf",
+   "verdict": "applies",
+   "reason": {
+    "en": "A new building in Spain with offices and a public ground-floor café falls within the DB HR scope; the only scope exclusion (noisy rooms, which follow their own regulation) covers individual rooms, not the whole building, and the café's noise level is not yet known.",
+    "ca": "Un nou edifici a Espanya amb oficines i una cafeteria pública a la planta baixa entra dins l'abast del DB HR; l'única exclusió de l'abast (sales sorolloses, que segueixen la seva pròpia normativa) afecta sales individuals, no tot l'edifici, i encara no es coneix el nivell de soroll de la cafeteria.",
+    "de": "Ein Neubau in Spanien mit Büros und einem öffentlichen Café im Erdgeschoss fällt in den Anwendungsbereich von DB HR; der einzige Ausschluss (lärmintensive Räume, die einer eigenen Vorschrift folgen) betrifft einzelne Räume, nicht das ganze Gebäude. Der Lärmpegel des Cafés ist noch nicht bekannt."
+   },
+   "quote": "",
+   "facts_used": [
+    "use",
+    "works"
+   ],
+   "sections": [
+    {
+     "id": 3522,
+     "title": "Introducción",
+     "page_start": 4
+    },
+    {
+     "id": 3523,
+     "title": "1 Generalidades",
+     "page_start": 9
+    },
+    {
+     "id": 3524,
+     "title": "2 Caracterización y cuantificación de las exigencias",
+     "page_start": 10
+    },
+    {
+     "id": 3525,
+     "title": "3 Diseño y dimensionado",
+     "page_start": 16
+    },
+    {
+     "id": 3526,
+     "title": "4 Productos de construcción",
+     "page_start": 48
+    },
+    {
+     "id": 3527,
+     "title": "5 Construcción",
+     "page_start": 49
+    },
+    {
+     "id": 3528,
+     "title": "6 Mantenimiento y conservación",
+     "page_start": 52
+    },
+    {
+     "id": 3529,
+     "title": "Anejo A. Terminología",
+     "page_start": 55
+    },
+    {
+     "id": 3580,
+     "title": "Anejo C. Normas de referencia",
+     "page_start": 75
+    },
+    {
+     "id": 3587,
+     "title": "Anejo F. Estimación numérica de la diferencia de niveles debido a la forma de la fachada",
+     "page_start": 77
+    },
+    {
+     "id": 3588,
+     "title": "Anejo G. Cálculo del aislamiento acústico de elementos constructivos mixtos",
+     "page_start": 79
+    },
+    {
+     "id": 3589,
+     "title": "Anejo H. Guía de uso de las magnitudes de aislamiento en relación con las exigencias",
+     "page_start": 81
+    },
+    {
+     "id": 3592,
+     "title": "Anejo K Fichas justificativas",
+     "page_start": 87
+    }
+   ]
+  },
+  {
+   "document_id": "cte/Dcc Salubridad.pdf",
+   "verdict": "applies",
+   "reason": {
+    "en": "The project is a new building in Terrassa with offices, a public café, 4000 m², 300 occupants and a basement car park, so the document's general salubrity requirements apply, and its scope text contains no exclusion for this use or building type.",
+    "ca": "El projecte és un nou edifici a Terrassa amb oficines, una cafeteria pública, 4000 m², 300 ocupants i un aparcament al soterrani, de manera que s'apliquen els requisits generals de salubritat del document, i el seu text d'abast no conté cap exclusió per a aquest ús o tipus d'edifici.",
+    "de": "Das Projekt ist ein Neubau in Terrassa mit Büros, einem öffentlichen Café, 4000 m², 300 Nutzern und einer Tiefgarage; daher gelten die allgemeinen Anforderungen des Dokuments an die Salubrität, und der Anwendungstext enthält keinen Ausschluss für diese Nutzung oder diesen Gebäudetyp."
+   },
+   "quote": "",
+   "facts_used": [
+    "use",
+    "works",
+    "built_area_m2",
+    "occupancy",
+    "floors_below",
+    "car_park"
+   ],
+   "sections": [
+    {
+     "id": 3593,
+     "title": "DB HS1 jun22_Dcc_dic23",
+     "page_start": 10
+    },
+    {
+     "id": 3594,
+     "title": "Sección HS 1",
+     "page_start": 10
+    },
+    {
+     "id": 3595,
+     "title": "Protección frente a la humedad",
+     "page_start": 10
+    },
+    {
+     "id": 3596,
+     "title": "1 Generalidades",
+     "page_start": 10
+    },
+    {
+     "id": 3597,
+     "title": "2 Diseño",
+     "page_start": 11
+    },
+    {
+     "id": 3625,
+     "title": "3 Dimensionado",
+     "page_start": 40
+    },
+    {
+     "id": 3627,
+     "title": "5 Construcción",
+     "page_start": 42
+    },
+    {
+     "id": 3635,
+     "title": "6 Mantenimiento y conservación",
+     "page_start": 47
+    },
+    {
+     "id": 3636,
+     "title": "Apéndice A Terminología",
+     "page_start": 48
+    },
+    {
+     "id": 3637,
+     "title": "Apéndice B Notación",
+     "page_start": 54
+    },
+    {
+     "id": 3638,
+     "title": "Apéndice C Cálculo del caudal de drenaje",
+     "page_start": 55
+    },
+    {
+     "id": 3640,
+     "title": "Sección HS 2",
+     "page_start": 56
+    },
+    {
+     "id": 3641,
+     "title": "Recogida y evacuación de residuos",
+     "page_start": 56
+    },
+    {
+     "id": 3642,
+     "title": "1 Generalidades",
+     "page_start": 56
+    },
+    {
+     "id": 3643,
+     "title": "1 Esta sección se aplica a los edificios de viviendas de nueva construcción, tengan o no locales destinados a otros usos, en lo referente a la recogida de los residuos ordinarios generados en ellos.",
+     "page_start": 56
+    },
+    {
+     "id": 3644,
+     "title": "2 Para los edificios y locales con otros usos la demostración de la conformidad con las exigencias básicas debe realizarse mediante un estudio específico adoptando criterios análogos a los establecidos en esta sección.",
+     "page_start": 56
+    },
+    {
+     "id": 3645,
+     "title": "1 Para la aplicación de esta sección debe seguirse la secuencia de verificaciones que se expone a continuación.",
+     "page_start": 56
+    },
+    {
+     "id": 3646,
+     "title": "2 Cumplimiento de las condiciones de diseño y dimensionado del apartado 2 relativas al sistema de almacenamiento y traslado de residuos:",
+     "page_start": 56
+    },
+    {
+     "id": 3652,
+     "title": "3 Cumplimiento de las condiciones de mantenimiento y conservación del apartado 3.",
+     "page_start": 56
+    },
+    {
+     "id": 3653,
+     "title": "2 Diseño y dimensionado",
+     "page_start": 57
+    },
+    {
+     "id": 3654,
+     "title": "1 Cada edificio debe disponer como mínimo de un almacén de contenedores de edificio para las fracciones de los residuos que tengan recogida puerta a puerta, y, para las fracciones que tengan recogida centralizada con contenedores de calle de superfici...",
+     "page_start": 57
+    },
+    {
+     "id": 3662,
+     "title": "1 La superficie útil del almacén debe calcularse mediante la fórmula siguiente:",
+     "page_start": 57
+    },
+    {
+     "id": 3686,
+     "title": "1 El almacén de contenedores debe tener las siguientes características:",
+     "page_start": 58
+    },
+    {
+     "id": 3733,
+     "title": "3 Mantenimiento y conservación",
+     "page_start": 61
+    },
+    {
+     "id": 3752,
+     "title": "DB HS3 jun22_Dcc_dic23",
+     "page_start": 67
+    },
+    {
+     "id": 3753,
+     "title": "Sección HS 3",
+     "page_start": 67
+    },
+    {
+     "id": 3754,
+     "title": "Calidad del aire interior",
+     "page_start": 67
+    },
+    {
+     "id": 3755,
+     "title": "1 Generalidades",
+     "page_start": 67
+    },
+    {
+     "id": 3756,
+     "title": "2 Caracterización y cuantificación de la exigencia",
+     "page_start": 68
+    },
+    {
+     "id": 3757,
+     "title": "3 Diseño",
+     "page_start": 69
+    },
+    {
+     "id": 3758,
+     "title": "4 Dimensionado",
+     "page_start": 77
+    },
+    {
+     "id": 3760,
+     "title": "6 Construcción",
+     "page_start": 81
+    },
+    {
+     "id": 3761,
+     "title": "7 Mantenimiento y conservación",
+     "page_start": 82
+    },
+    {
+     "id": 3765,
+     "title": "DB HS4 jun22_Dcc_feb 25",
+     "page_start": 88
+    },
+    {
+     "id": 3766,
+     "title": "DB HS5 jun22_Dcc dic23",
+     "page_start": 119
+    },
+    {
+     "id": 3767,
+     "title": "1 Generalidades",
+     "page_start": 119
+    },
+    {
+     "id": 3768,
+     "title": "2 Caracterización y cuantificación de las exigencias",
+     "page_start": 119
+    },
+    {
+     "id": 3769,
+     "title": "3 Diseño",
+     "page_start": 120
+    },
+    {
+     "id": 3770,
+     "title": "4 Dimensionado",
+     "page_start": 125
+    },
+    {
+     "id": 3771,
+     "title": "5 Construcción",
+     "page_start": 131
+    },
+    {
+     "id": 3773,
+     "title": "7 Mantenimiento y conservación",
+     "page_start": 139
+    },
+    {
+     "id": 3780,
+     "title": "DB HS6 Dcc feb25",
+     "page_start": 146
+    }
+   ]
+  },
+  {
+   "document_id": "cte/Dcc Seguridad de Utilización y Accesibilidad.pdf",
+   "verdict": "applies",
+   "reason": {
+    "en": "The project is a new building in Spain with offices, a public café, a basement car park and 300 occupants, and the document's scope text does not exclude it, so the SUA safety and accessibility requirements apply to it.",
+    "ca": "El projecte és un nou edifici a Espanya amb oficines, una cafeteria pública, un aparcament al soterrani i 300 ocupants, i el text d'abast del document no l'exclou, de manera que li són aplicables els requisits de seguretat d'utilització i accessibilitat del SUA.",
+    "de": "Das Projekt ist ein Neubau in Spanien mit Büros, einem öffentlichen Café, einer Tiefgarage und 300 Nutzern; der Anwendungstext des Dokuments schließt es nicht aus, daher gelten für das Projekt die Anforderungen an Sicherheit und Barrierefreiheit nach SUA."
+   },
+   "quote": "",
+   "facts_used": [
+    "use",
+    "works",
+    "occupancy",
+    "car_park",
+    "floors_above",
+    "floors_below",
+    "built_area_m2"
+   ],
+   "sections": [
+    {
+     "id": 3788,
+     "title": "Sección SUA 1 Seguridad frente al riesgo de caídas",
+     "page_start": 14
+    },
+    {
+     "id": 3789,
+     "title": "1 Resbaladicidad de los suelos",
+     "page_start": 14
+    },
+    {
+     "id": 3790,
+     "title": "2 Discontinuidades en el pavimento",
+     "page_start": 16
+    },
+    {
+     "id": 3791,
+     "title": "3 Desniveles",
+     "page_start": 17
+    },
+    {
+     "id": 3798,
+     "title": "4 Escaleras y rampas",
+     "page_start": 20
+    },
+    {
+     "id": 3811,
+     "title": "5 Limpieza de los acristalamientos exteriores",
+     "page_start": 29
+    },
+    {
+     "id": 3812,
+     "title": "Sección SUA 2 Seguridad frente al riesgo de impacto o de atrapamiento",
+     "page_start": 31
+    },
+    {
+     "id": 3813,
+     "title": "1 Impacto",
+     "page_start": 31
+    },
+    {
+     "id": 3818,
+     "title": "2 Atrapamiento",
+     "page_start": 34
+    },
+    {
+     "id": 3819,
+     "title": "Sección SUA 3 Seguridad frente al riesgo de aprisionamiento en recintos",
+     "page_start": 35
+    },
+    {
+     "id": 3820,
+     "title": "1 Aprisionamiento",
+     "page_start": 35
+    },
+    {
+     "id": 3821,
+     "title": "Sección SUA 4 Seguridad frente al riesgo causado por iluminación inadecuada",
+     "page_start": 37
+    },
+    {
+     "id": 3822,
+     "title": "1 Alumbrado normal en zonas de circulación",
+     "page_start": 37
+    },
+    {
+     "id": 3823,
+     "title": "2 Alumbrado de emergencia",
+     "page_start": 38
+    },
+    {
+     "id": 3842,
+     "title": "Sección SUA 7 Seguridad frente al riesgo causado por vehículos en movimiento",
+     "page_start": 46
+    },
+    {
+     "id": 3843,
+     "title": "1 Ámbito de aplicación",
+     "page_start": 46
+    },
+    {
+     "id": 3844,
+     "title": "2 Características constructivas",
+     "page_start": 46
+    },
+    {
+     "id": 3845,
+     "title": "3 Protección de recorridos peatonales",
+     "page_start": 47
+    },
+    {
+     "id": 3846,
+     "title": "4 Señalización",
+     "page_start": 47
+    },
+    {
+     "id": 3847,
+     "title": "Sección SUA 8 Seguridad frente al riesgo causado por la acción del rayo",
+     "page_start": 48
+    },
+    {
+     "id": 3848,
+     "title": "1 Procedimiento de verificación",
+     "page_start": 48
+    },
+    {
+     "id": 3849,
+     "title": "2 Tipo de instalación exigido",
+     "page_start": 51
+    },
+    {
+     "id": 3850,
+     "title": "Sección SUA 9 Accesibilidad",
+     "page_start": 52
+    },
+    {
+     "id": 3851,
+     "title": "1 Condiciones de accesibilidad",
+     "page_start": 52
+    },
+    {
+     "id": 3865,
+     "title": "2 Condiciones y características de la información y señalización para la accesibilidad",
+     "page_start": 58
+    },
+    {
+     "id": 3870,
+     "title": "Ascensor accesible",
+     "page_start": 61
+    },
+    {
+     "id": 3873,
+     "title": "Itinerario accesible",
+     "page_start": 62
+    },
+    {
+     "id": 3877,
+     "title": "Plaza de aparcamiento accesible",
+     "page_start": 65
+    },
+    {
+     "id": 3882,
+     "title": "Servicios higiénicos accesibles",
+     "page_start": 66
+    },
+    {
+     "id": 3897,
+     "title": "Anejo B Características de las instalaciones de protección frente al rayo",
+     "page_start": 74
+    },
+    {
+     "id": 3898,
+     "title": "B.1 Sistema externo",
+     "page_start": 74
+    },
+    {
+     "id": 3903,
+     "title": "B.2 Sistema interno",
+     "page_start": 77
+    },
+    {
+     "id": 3904,
+     "title": "B.3 Red de tierra",
+     "page_start": 78
+    }
+   ]
+  },
+  {
+   "document_id": "cte/Dcc Seguridad en caso de Incendio.pdf",
+   "verdict": "applies",
+   "reason": {
+    "en": "The project is a new permanent building with offices and a public café (non-industrial uses), so it falls within the CTE scope and is not excluded by the RSCIEI industrial carve-out; unknown facts such as evacuation height and dwellings affect only specific sub-sections, not the overall applicability.",
+    "ca": "El projecte és un nou edifici permanent amb oficines i una cafeteria pública (usos no industrials), de manera que entra dins l'abast del CTE i no queda exclòs per l'excepció industrial del RSCIEI; els fets desconeguts, com l'alçada d'evacuació i els habitatges, només afecten subapartats específics, no l'aplicabilitat general.",
+    "de": "Das Projekt ist ein neues, dauerhaftes Gebäude mit Büros und einem öffentlichen Café (nicht industrielle Nutzungen); es fällt daher in den Anwendungsbereich des CTE und wird durch die Ausnahme für Industriebetriebe nach RSCIEI nicht ausgeschlossen. Unbekannte Angaben wie Rettungshöhe und Wohnungen betreffen nur bestimmte Unterabschnitte, nicht die generelle Anwendbarkeit."
+   },
+   "quote": "",
+   "facts_used": [
+    "use",
+    "works",
+    "built_area_m2",
+    "floors_above",
+    "floors_below",
+    "occupancy",
+    "structure",
+    "car_park"
+   ],
+   "sections": [
+    {
+     "id": 3908,
+     "title": "II Ámbito de aplicación",
+     "page_start": 4
+    },
+    {
+     "id": 3909,
+     "title": "III Criterios generales de aplicación",
+     "page_start": 5
+    },
+    {
+     "id": 3910,
+     "title": "IV Condiciones particulares para el cumplimiento del DB-SI",
+     "page_start": 9
+    },
+    {
+     "id": 3911,
+     "title": "V Condiciones de comportamiento ante el fuego de los productos de construcción y de los elementos constructivos",
+     "page_start": 9
+    },
+    {
+     "id": 3915,
+     "title": "Sección SI 1 Propagación interior",
+     "page_start": 14
+    },
+    {
+     "id": 3916,
+     "title": "1 Compartimentación en sectores de incendio",
+     "page_start": 14
+    },
+    {
+     "id": 3917,
+     "title": "2 Locales y zonas de riesgo especial",
+     "page_start": 19
+    },
+    {
+     "id": 3918,
+     "title": "3 Espacios ocultos. Paso de instalaciones a través de elementos de compartimentación de incendios",
+     "page_start": 25
+    },
+    {
+     "id": 3919,
+     "title": "4 Reacción al fuego de los elementos constructivos, decorativos y de mobiliario",
+     "page_start": 27
+    },
+    {
+     "id": 3920,
+     "title": "Sección SI 2 Propagación exterior",
+     "page_start": 29
+    },
+    {
+     "id": 3921,
+     "title": "1 Medianerías y fachadas",
+     "page_start": 29
+    },
+    {
+     "id": 3922,
+     "title": "2 Cubiertas",
+     "page_start": 32
+    },
+    {
+     "id": 3923,
+     "title": "Sección SI 3 Evacuación de ocupantes",
+     "page_start": 34
+    },
+    {
+     "id": 3924,
+     "title": "1 Compatibilidad de los elementos de evacuación",
+     "page_start": 34
+    },
+    {
+     "id": 3925,
+     "title": "2 Cálculo de la ocupación",
+     "page_start": 35
+    },
+    {
+     "id": 3926,
+     "title": "3 Número de salidas y longitud de los recorridos de evacuación",
+     "page_start": 38
+    },
+    {
+     "id": 3927,
+     "title": "4 Dimensionado de los medios de evacuación",
+     "page_start": 41
+    },
+    {
+     "id": 3930,
+     "title": "5 Protección de las escaleras",
+     "page_start": 47
+    },
+    {
+     "id": 3931,
+     "title": "6 Puertas situadas en recorridos de evacuación",
+     "page_start": 49
+    },
+    {
+     "id": 3932,
+     "title": "7 Señalización de los medios de evacuación",
+     "page_start": 51
+    },
+    {
+     "id": 3933,
+     "title": "8 Control del humo de incendio",
+     "page_start": 52
+    },
+    {
+     "id": 3934,
+     "title": "9 Evacuación de personas con discapacidad en caso de incendio",
+     "page_start": 53
+    },
+    {
+     "id": 3935,
+     "title": "Sección SI 4 Instalaciones de protección contra incendios",
+     "page_start": 55
+    },
+    {
+     "id": 3936,
+     "title": "1 Dotación de instalaciones de protección contra incendios",
+     "page_start": 55
+    },
+    {
+     "id": 3937,
+     "title": "2 Señalización de las instalaciones manuales de protección contra incendios",
+     "page_start": 59
+    },
+    {
+     "id": 3938,
+     "title": "Sección SI 5 Intervención de los bomberos",
+     "page_start": 60
+    },
+    {
+     "id": 3939,
+     "title": "1 Condiciones de aproximación y entorno( )",
+     "page_start": 60
+    },
+    {
+     "id": 3942,
+     "title": "2 Accesibilidad por fachada",
+     "page_start": 61
+    },
+    {
+     "id": 3943,
+     "title": "Sección SI 6 Resistencia al fuego de la estructura",
+     "page_start": 63
+    },
+    {
+     "id": 3944,
+     "title": "1 Generalidades",
+     "page_start": 63
+    },
+    {
+     "id": 3945,
+     "title": "2 Resistencia al fuego de la estructura",
+     "page_start": 64
+    },
+    {
+     "id": 3946,
+     "title": "3 Elementos estructurales principales",
+     "page_start": 64
+    },
+    {
+     "id": 3947,
+     "title": "4 Elementos estructurales secundarios",
+     "page_start": 66
+    },
+    {
+     "id": 3948,
+     "title": "5 Determinación de los efectos de las acciones durante el incendio",
+     "page_start": 66
+    },
+    {
+     "id": 3949,
+     "title": "6 Determinación de la resistencia al fuego",
+     "page_start": 67
+    },
+    {
+     "id": 3951,
+     "title": "Altura de evacuación",
+     "page_start": 68
+    },
+    {
+     "id": 3970,
+     "title": "Origen de evacuación",
+     "page_start": 74
+    },
+    {
+     "id": 3973,
+     "title": "Recorrido de evacuación",
+     "page_start": 76
+    },
+    {
+     "id": 3979,
+     "title": "Sector bajo rasante",
+     "page_start": 79
+    },
+    {
+     "id": 3980,
+     "title": "Sector de incendio",
+     "page_start": 79
+    },
+    {
+     "id": 3987,
+     "title": "Uso Administrativo",
+     "page_start": 81
+    },
+    {
+     "id": 3989,
+     "title": "Uso Aparcamiento",
+     "page_start": 81
+    },
+    {
+     "id": 3990,
+     "title": "Uso Comercial",
+     "page_start": 81
+    },
+    {
+     "id": 4006,
+     "title": "Anejo C. Resistencia al fuego de las estructuras de hormigón armado",
+     "page_start": 90
+    },
+    {
+     "id": 4007,
+     "title": "C.1 Generalidades",
+     "page_start": 90
+    },
+    {
+     "id": 4008,
+     "title": "C.2 Tablas",
+     "page_start": 90
+    },
+    {
+     "id": 4018,
+     "title": "C.3 Método simplificado de la isoterma 500",
+     "page_start": 94
+    },
+    {
+     "id": 4063,
+     "title": "1 Reacción al fuego",
+     "page_start": 119
+    },
+    {
+     "id": 4064,
+     "title": "2 Resistencia al fuego",
+     "page_start": 120
+    },
+    {
+     "id": 4065,
+     "title": "3 Instalaciones para control del humo y del calor",
+     "page_start": 124
+    },
+    {
+     "id": 4066,
+     "title": "4 Puertas, herrajes y dispositivos de apertura",
+     "page_start": 124
+    },
+    {
+     "id": 4067,
+     "title": "5 Señalización",
+     "page_start": 125
+    }
+   ]
+  },
+  {
+   "document_id": "cte/RITE Instalaciones Térmicas en los Edificios.pdf",
+   "verdict": "applies",
+   "reason": {
+    "en": "The project is a new building with offices, a public café and a basement car park, so its HVAC and domestic hot water installations serve occupant comfort and hygiene and fall under Article 2.1 and 2.2 for new construction.",
+    "ca": "El projecte és un nou edifici amb oficines, una cafeteria pública i un aparcament al soterrani, de manera que les seves instal·lacions de climatització i d'aigua calenta sanitària serveixen al confort i a la higiene dels ocupants i es regeixen per l'article 2.1 i 2.2 per a nova construcció.",
+    "de": "Das Projekt ist ein Neubau mit Büros, einem öffentlichen Café und einer Tiefgarage; daher dienen seine Heizungs-, Lüftungs- und Klimaanlagen sowie die Warmwasserinstallationen dem Komfort und der Hygiene der Nutzer und fallen bei Neubauten unter Artikel 2.1 und 2.2."
+   },
+   "quote": "",
+   "facts_used": [
+    "works",
+    "use",
+    "occupancy",
+    "car_park"
+   ],
+   "sections": [
+    {
+     "id": 4071,
+     "title": "[Artículos]",
+     "page_start": 5
+    },
+    {
+     "id": 4086,
+     "title": "PARTE I. Disposiciones generales",
+     "page_start": 8
+    },
+    {
+     "id": 4087,
+     "title": "CAPÍTULO I. Disposiciones generales",
+     "page_start": 8
+    },
+    {
+     "id": 4097,
+     "title": "CAPÍTULO II. Exigencias técnicas",
+     "page_start": 10
+    },
+    {
+     "id": 4102,
+     "title": "CAPÍTULO III. Condiciones administrativas",
+     "page_start": 11
+    },
+    {
+     "id": 4108,
+     "title": "CAPÍTULO IV. Condiciones para la ejecución de las instalaciones térmicas",
+     "page_start": 14
+    },
+    {
+     "id": 4114,
+     "title": "CAPÍTULO V. Condiciones para la puesta en servicio de la instalación",
+     "page_start": 16
+    },
+    {
+     "id": 4116,
+     "title": "CAPÍTULO VI. Condiciones para el uso y mantenimiento de la instalación",
+     "page_start": 18
+    },
+    {
+     "id": 4121,
+     "title": "CAPÍTULO VII. Inspección",
+     "page_start": 20
+    },
+    {
+     "id": 4127,
+     "title": "CAPÍTULO VIII. Empresas instaladoras y mantenedoras",
+     "page_start": 22
+    },
+    {
+     "id": 4148,
+     "title": "INSTRUCCIÓN TÉCNICA IT 1. DISEÑO Y DIMENSIONADO",
+     "page_start": 28
+    },
+    {
+     "id": 4149,
+     "title": "INSTRUCCIÓN TÉCNICA IT 2. MONTAJE",
+     "page_start": 70
+    },
+    {
+     "id": 4150,
+     "title": "INSTRUCCIÓN TÉCNICA IT 3. MANTENIMIENTO Y USO",
+     "page_start": 74
+    },
+    {
+     "id": 4151,
+     "title": "INSTRUCCIÓN TÉCNICA IT 4. INSPECCIÓN",
+     "page_start": 82
+    },
+    {
+     "id": 4153,
+     "title": "APÉNDICE 1. Términos y definiciones",
+     "page_start": 85
+    },
+    {
+     "id": 4154,
+     "title": "APÉNDICE 2. Normas de referencia",
+     "page_start": 91
+    },
+    {
+     "id": 4155,
+     "title": "APÉNDICE 3. Conocimientos de instalaciones térmicas en edificios",
+     "page_start": 92
+    }
+   ]
+  },
+  {
+   "document_id": "cte/RSCIEI Seguridad contra Incendios en Establecimientos Industriales.pdf",
+   "verdict": "not_applicable",
+   "reason": {
+    "en": "The project is a new office building with a public ground-floor café and a basement car park, so its main use is offices rather than industrial, and the document's scope limits it to establishments whose main use is industrial.",
+    "ca": "El projecte és un nou edifici d'oficines amb una cafeteria pública a la planta baixa i un aparcament al soterrani, de manera que el seu ús principal són les oficines i no la indústria, i el document limita el seu abast als establiments l'ús principal dels quals és industrial.",
+    "de": "Das Projekt ist ein neues Bürogebäude mit öffentlichem Café im Erdgeschoss und einer Tiefgarage; seine Hauptnutzung ist daher Büro und nicht industriell. Das Dokument beschränkt seinen Anwendungsbereich auf Betriebe, deren Hauptnutzung industriell ist."
+   },
+   "quote": "El ámbito de aplicación de este Reglamento son los establecimientos industriales, entendiendo como tales a aquellos cuyo uso principal es industrial.",
+   "facts_used": [
+    "use"
+   ],
+   "sections": []
+  },
+  {
+   "document_id": "gencat/Codi Accessibilitat de Catalunya.pdf",
+   "verdict": "applies",
+   "reason": {
+    "en": "The project is a new building in Terrassa (Catalonia) with offices, a public café and a basement car park, and Article 2 covers building works by any person in Catalonia, while Article 30 applies the building chapter to new buildings and establishments.",
+    "ca": "El projecte és un nou edifici a Terrassa (Catalunya) amb oficines, una cafeteria pública i un aparcament al soterrani; l'article 2 cobreix les obres d'edificació de qualsevol persona a Catalunya, mentre que l'article 30 aplica el capítol d'edificis als edificis i establiments de nova construcció.",
+    "de": "Das Projekt ist ein Neubau in Terrassa (Katalonien) mit Büros, einem öffentlichen Café und einer Tiefgarage; Artikel 2 erfasst Bauarbeiten jeder Person in Katalonien, während Artikel 30 das Gebäudekapitel auf Neubauten und Einrichtungen anwendet."
+   },
+   "quote": "",
+   "facts_used": [
+    "works",
+    "use"
+   ],
+   "sections": [
+    {
+     "id": 4227,
+     "title": "CODI D'ACCESSIBILITAT DE CATALUNYA",
+     "page_start": 11
+    },
+    {
+     "id": 4458,
+     "title": "ANNEXES",
+     "page_start": 174
+    }
+   ]
+  },
+  {
+   "document_id": "gencat/Decret Habitabilitat dels Habitatges.pdf",
+   "verdict": "check",
+   "reason": {
+    "en": "The document governs dwellings (habitatges) and their habitability certificate, and the confirmed project is an office and café building with a basement car park, with no dwellings confirmed yet, so applicability depends on whether any dwellings are included.",
+    "ca": "El document regula els habitatges (habitatges) i la seva cèdula d'habitabilitat, i el projecte confirmat és un edifici d'oficines i cafeteria amb un aparcament al soterrani, sense habitatges confirmats encara, de manera que l'aplicabilitat depèn de si s'hi inclouen habitatges.",
+    "de": "Das Dokument regelt Wohnungen (habitatges) und deren Bewohnbarkeitsbescheinigung; das bestätigte Projekt ist jedoch ein Büro- und Cafégebäude mit Tiefgarage, und es sind bisher keine Wohnungen bestätigt. Die Anwendbarkeit hängt davon ab, ob Wohnungen enthalten sind."
+   },
+   "quote": "",
+   "facts_used": [
+    "use",
+    "works",
+    "dwellings"
+   ],
+   "sections": [
+    {
+     "id": 5001,
+     "title": "Índex",
+     "page_start": 5
+    },
+    {
+     "id": 5002,
+     "title": "portada.pdf",
+     "page_start": 1
+    }
+   ]
+  },
+  {
+   "document_id": "poum_terrassa/POUM Terrassa Normes Urbanístiques.pdf",
+   "verdict": "applies",
+   "reason": {
+    "en": "The plan's scope covers the whole municipal territory of Terrassa, and the project is a new building in Terrassa, so the plan applies regardless of the still-unknown zoning.",
+    "ca": "L'abast del pla cobreix tot el terme municipal de Terrassa, i el projecte és un nou edifici a Terrassa, de manera que el pla s'aplica independentment de la qualificació del sòl, encara desconeguda.",
+    "de": "Der Geltungsbereich des Plans umfasst das gesamte Gemeindegebiet von Terrassa; das Projekt ist ein Neubau in Terrassa, daher gilt der Plan unabhängig von der noch unbekannten Flächennutzung."
+   },
+   "quote": "",
+   "facts_used": [
+    "works",
+    "use"
+   ],
+   "sections": [
+    {
+     "id": 5006,
+     "title": "TÍTOL I. DISPOSICIONS GENERALS",
+     "page_start": 12
+    },
+    {
+     "id": 5007,
+     "title": "CAPÍTOL I. NATURALESA, ÀMBIT I VIGÈNCIA DEL PLA",
+     "page_start": 12
+    },
+    {
+     "id": 5018,
+     "title": "CAPÍTOL II. DEL DESENVOLUPAMENT DEL PLA D'ORDENACIÓ URBANÍSTICA MUNICIPAL",
+     "page_start": 17
+    },
+    {
+     "id": 5031,
+     "title": "CAPÍTOL III. GESTIÓ I EXECUCIÓ DEL PLA D’ORDENACIÓ URBANÍSTICA MUNICIPAL",
+     "page_start": 27
+    },
+    {
+     "id": 5042,
+     "title": "CAPÍTOL IV.- INTERVENCIÓ EN L'EDIFICACIÓ I ÚS DEL SÒL",
+     "page_start": 31
+    },
+    {
+     "id": 5060,
+     "title": "TÍTOL II. RÈGIM URBANÍSTIC DEL SÒL",
+     "page_start": 38
+    },
+    {
+     "id": 5061,
+     "title": "CAPÍTOL I. DISPOSICIONS GENERALS",
+     "page_start": 38
+    },
+    {
+     "id": 5067,
+     "title": "CAPÍTOL II. REGULACIÓ DEL SÒL URBÀ",
+     "page_start": 40
+    },
+    {
+     "id": 5196,
+     "title": "CAPÍTOL III. REGULACIÓ DEL SÒL URBANITZABLE",
+     "page_start": 136
+    },
+    {
+     "id": 5271,
+     "title": "TÍTOL III. ORDENANCES DE VOLUMS I USOS",
+     "page_start": 201
+    }
+   ]
+  }
+ ],
+ "gaps": [
+  {
+   "topic": {
+    "en": "Structural concrete design and execution",
+    "ca": "Disseny i execució d'estructures de formigó",
+    "de": "Bemessung und Ausführung von Betontragwerken"
+   },
+   "regulation": "Código Estructural (Real Decreto 470/2021)"
+  },
+  {
+   "topic": {
+    "en": "Building regulation and liability",
+    "ca": "Normativa de l'edificació i responsabilitat",
+    "de": "Bauordnung und Haftung"
+   },
+   "regulation": "Ley 38/1999 de Ordenación de la Edificación (LOE)"
+  },
+  {
+   "topic": {
+    "en": "Low-voltage electrical installations",
+    "ca": "Instal·lacions elèctriques de baixa tensió",
+    "de": "Niederspannungs-Elektroinstallationen"
+   },
+   "regulation": "Reglamento Electrotécnico para Baja Tensión (Real Decreto 842/2002) and its ITC-BT"
+  },
+  {
+   "topic": {
+    "en": "Fire protection installations",
+    "ca": "Instal·lacions de protecció contra incendis",
+    "de": "Brandschutzanlagen"
+   },
+   "regulation": "Reglamento de instalaciones de protección contra incendios, RIPCI (Real Decreto 513/2017)"
+  },
+  {
+   "topic": {
+    "en": "Lifts",
+    "ca": "Ascensors",
+    "de": "Aufzüge"
+   },
+   "regulation": "ITC AEM 1 Ascensores (Real Decreto 88/2013)"
+  },
+  {
+   "topic": {
+    "en": "Energy performance certificate",
+    "ca": "Certificat d'eficiència energètica",
+    "de": "Energieausweis"
+   },
+   "regulation": "Procedimiento básico para la certificación de la eficiencia energética de los edificios (Real Decreto 390/2021)"
+  },
+  {
+   "topic": {
+    "en": "Noise pollution control (Catalonia)",
+    "ca": "Control de la contaminació acústica (Catalunya)",
+    "de": "Lärmschutz (Katalonien)"
+   },
+   "regulation": "Llei 16/2002 de protecció contra la contaminació acústica (Ley 16/2002 de Cataluña)"
+  },
+  {
+   "topic": {
+    "en": "Environmental activity licensing (Catalonia)",
+    "ca": "Llicència d'activitats ambientals (Catalunya)",
+    "de": "Umweltrechtliche Tätigkeitsgenehmigung (Katalonien)"
+   },
+   "regulation": "Llei 20/2009 de prevenció i control ambiental de les activitats (Ley 20/2009 de Cataluña)"
+  },
+  {
+   "topic": {
+    "en": "Construction and demolition waste",
+    "ca": "Residus de la construcció i la demolició",
+    "de": "Bau- und Abbruchabfälle"
+   },
+   "regulation": "Real Decreto 105/2008 sobre producción y gestión de residuos de construcción y demolición"
+  },
+  {
+   "topic": {
+    "en": "Health and safety during construction works",
+    "ca": "Salut i seguretat en obres de construcció",
+    "de": "Sicherheit und Gesundheitsschutz auf Baustellen"
+   },
+   "regulation": "Real Decreto 1627/1997 sobre disposiciones mínimas de seguridad y salud en las obras de construcción"
+  },
+  {
+   "topic": {
+    "en": "Occupational safety in workplaces",
+    "ca": "Seguretat laboral en llocs de treball",
+    "de": "Arbeitsschutz am Arbeitsplatz"
+   },
+   "regulation": "Real Decreto 486/1997 sobre disposiciones mínimas de seguridad y salud en los lugares de trabajo"
+  }
+ ],
+ "cost_usd": 0.0233
+}

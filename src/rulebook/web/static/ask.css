@@ -1,0 +1,93 @@
+/* The Ask page and the history (templates ask_*.html, history.html). Colours from app.css. */
+.ask-grid{align-items:start}
+.toolbar{margin:6px 0 4px}
+.toolbar .btn{text-decoration:none;color:var(--ink);font-size:14px;min-height:36px;padding:6px 12px;display:inline-flex;align-items:center}
+.menu{position:relative}
+.menu>summary{list-style:none;cursor:pointer;font-size:14px;min-height:36px;padding:6px 12px;display:inline-flex;align-items:center}
+.menu>summary::-webkit-details-marker{display:none}
+.menu-list{position:absolute;z-index:4;top:100%;left:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px;min-width:170px;box-shadow:0 6px 24px rgba(10,20,60,.12)}
+.menu-list a{display:block;padding:8px 10px;border-radius:6px;text-decoration:none;color:var(--ink)}
+.menu-list a:hover{background:var(--zone)}
+
+.welcome{background:var(--zone);border-radius:12px;padding:14px 16px}
+.welcome p{margin:0 0 8px}
+.examples{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.example{text-align:left;font-size:14px}
+.msg.a .md{line-height:1.6}
+.msg.a{border-top:1px solid var(--line);padding-top:10px}
+.msg.u{white-space:pre-wrap}
+.live-text{white-space:pre-wrap;line-height:1.6}
+.live-steps{margin:6px 0;padding-left:18px}
+.live-cancel{min-height:30px;padding:3px 10px;font-size:13px;margin-left:auto}
+.status{flex-wrap:wrap}
+
+.refs{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.refs h3{margin:0;font-weight:500;font-family:inherit}
+.ref{all:unset;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:7px 10px;border:1px solid var(--line);border-radius:8px;font-size:13.5px}
+.ref:hover{background:var(--zone)}
+.ref:focus-visible{outline:2px solid var(--cob)}
+.ref .note{display:block}
+.ref-n{font-weight:600;color:var(--cob);background:var(--zone);border-radius:5px;padding:0 6px}
+details.more{margin-top:8px;font-size:14px}
+details.more>summary{cursor:pointer;color:var(--mute);font-size:13px}
+.path{margin:8px 0 4px;line-height:2}
+.step{margin:10px 0 2px}
+.hits{margin:4px 0;padding-left:0;list-style:none}
+.hits li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;padding:4px 0;font-size:13.5px}
+.match{display:block}
+.vbar{display:inline-block;width:60px;height:7px;border-radius:99px;background:var(--line);vertical-align:middle;overflow:hidden}
+.vbar i{display:block;height:100%;background:var(--cob)}
+.step-result{background:var(--zone);border-radius:8px;padding:6px 10px}
+.cost{margin:6px 0 0}
+
+.ask-form{margin-top:12px}
+.ask{align-items:flex-end}
+.ask textarea{flex:1;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--bg);min-height:46px;resize:vertical}
+.knobs{margin-top:8px;font-size:14px}
+.knobs>summary{cursor:pointer;color:var(--mute);font-size:13px}
+.knobs fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0 0}
+.knob-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0 16px}
+.knob-grid label.f{margin-top:6px}
+.knob-grid input[type=range]{width:100%}
+label.check{display:flex;gap:8px;align-items:center;min-height:32px}
+.costline{margin-top:10px;display:flex;flex-direction:column;gap:4px}
+.costline details summary{cursor:pointer}
+
+.ask-side h3{margin:4px 0 8px}
+.context{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px}
+.tabpanel{padding-top:12px}
+.doc-title{margin:8px 0}
+.diagram{margin-bottom:16px}
+.mermaid-out{background:#fff;border-radius:8px;padding:8px;overflow:auto;min-height:40px}
+.file-row{justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0}
+.file-row .btn{min-height:32px;padding:4px 10px}
+
+/* Flow diagram (flow.py): You → Guard → Model → Answer; Library and Tools below the Model. */
+.flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;align-items:center;gap:0 4px;font-size:12px;margin:6px 0 10px}
+.flow-down{grid-column:5;text-align:center;color:var(--mute);line-height:1.2}
+.flow-tools{grid-column:3/8;display:flex;gap:4px}
+.flow-tools .flow-node{flex:1;position:relative;padding-right:20px}
+.flow-arrow{color:var(--mute)}
+.flow-node{--c:var(--mute);text-align:center;line-height:1.15;padding:5px 4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);transition:background .3s,border-color .3s}
+.flow-node small{display:block;color:var(--mute);font-size:10.5px}
+.flow-node.st-model{--c:var(--cob)}.flow-node.st-search{--c:var(--ok)}.flow-node.st-tools{--c:var(--chk)}
+.flow-node.done{border-color:var(--c);background:var(--zone)}
+.flow-node.active{border-color:var(--c);background:var(--c);color:#fff;animation:flowpulse 1.2s ease-in-out infinite}
+.flow-node.active small{color:#fff}
+.flow-node.recent{animation:flowfade 1.5s ease-in}
+.flow-node.off{opacity:.45;text-decoration:line-through}
+.flow-count{font-weight:600;color:var(--c)}
+.flow-help{position:absolute;top:4px;right:4px;width:14px;height:14px;line-height:13px;border-radius:50%;border:1px solid currentColor;font-size:10px;cursor:help;color:var(--mute)}
+.flow-tip{display:none;position:absolute;bottom:20px;right:-4px;z-index:8;width:min(320px,80vw);padding:8px 10px;border-radius:6px;text-align:left;font-size:12px;line-height:1.4;background:var(--ink);color:var(--bg);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.flow-tip ul{margin:4px 0 0;padding-left:16px}
+.flow-help:hover .flow-tip,.flow-help:focus .flow-tip{display:block}
+@keyframes flowpulse{50%{box-shadow:0 0 0 4px var(--zone)}}
+@keyframes flowfade{from{background:var(--c);color:#fff}}
+@media(prefers-reduced-motion:reduce){.flow-node.active,.flow-node.recent{animation:none}}
+
+.hist-row .row{gap:6px}
+.hist-row .btn{min-height:36px;padding:6px 12px;font-size:14px;text-decoration:none;color:var(--ink)}
+
+/* "New content" dot on an output tab (ask.js markNew) */
+.newdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--cob);margin-left:6px;vertical-align:middle}
+.unanswered{margin:4px 0 0;font-style:italic}  /* a question the server never answered (restart) */

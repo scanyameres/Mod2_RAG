@@ -1,0 +1,100 @@
+{# Pieces of the Ask page. Import with: {% import "ask_macros.html" as ui with context %} #}
+
+{# The flow diagram (flow.nodes()): You → Guard → Model → Answer, with Library and Tools below the Model. #}
+{% macro flow_diagram(nodes, live=False) %}
+<div class="flow" {% if live %}data-flow-live{% endif %} role="img" aria-label="{{ t('ask.flow_label') }}">
+{% for stage in ('you', 'guard', 'model', 'answer') %}
+{{ node(nodes[stage]) }}{% if not loop.last %}<span class="flow-arrow" aria-hidden="true">→</span>{% endif %}
+{% endfor %}
+<span class="flow-down" aria-hidden="true">⇅</span>
+<div class="flow-tools">{{ node(nodes['search']) }}{{ node(nodes['tools']) }}</div>
+</div>
+{% endmacro %}
+
+{% macro node(n) %}
+<div class="flow-node {{ n.state }} st-{{ n.stage }}" data-stage="{{ n.stage }}">
+<b>{{ n.title }}{% if n.count %} <span class="flow-count">×{{ n.count }}</span>{% endif %}</b><small>{{ n.sub }}</small>
+{% if n.help %}<span class="flow-help" tabindex="0" aria-label="{{ t('ask.help') }}">?<span class="flow-tip">{{ n.help.text }}{% if n.help['items'] %}<ul>{% for item in n.help['items'] %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}</span></span>{% endif %}
+</div>
+{% endmacro %}
+
+{# One passage as a reference button: opens the page with the passage highlighted in the drawer. #}
+{% macro reference(s) %}
+<button type="button" class="ref" hx-get="/source/{{ s.passage_id }}" hx-target="#drawer">
+<span class="ref-n">{{ s.number }}</span>
+<span><strong>{{ s.title or s.file_name }}</strong>{% if s.section %} · {{ s.section }}{% endif %}{% if s.page %} · {{ t('ask.page', page=s.page) }}{% endif %}
+{% if s.kind == 'commentary' %}<span class="pill p-na">{{ t('ask.commentary') }}</span>{% endif %}
+<span class="note">{{ corpus_names.get(s.corpus_id, s.corpus_id) }}</span></span>
+</button>
+{% endmacro %}
+
+{# A value as a small bar (0..1). #}
+{% macro bar(value, maximum) %}{% if value is not none and maximum %}<span class="vbar" aria-hidden="true"><i style="width:{{ (100 * [value / maximum, 1] | min) | round(0) }}%"></i></span>{% endif %}{% endmacro %}
+
+{# The search-steps view of one answer: its path, the settings, every search with its passages and match values. #}
+{% macro search_steps(m) %}
+{% set cited = m.content | cited_numbers %}
+{% set ns = namespace(searches=0, found=[]) %}
+<p class="path">
+<span class="pill p-na">{{ t('ask.question') }}</span>
+{% for step in m.steps if step.kind == 'tool_call' %} → <span class="pill {{ 'p-app' if step.tool in ('search_documentation', 'read_section', 'read_passages') else 'p-chk' }}">{{ t('ask.tool_%s' % step.tool) }}</span>{% endfor %}
+ → <span class="pill p-na">{{ t('ask.answer') }}</span>
+</p>
+<p class="note"><strong>{{ t('ask.settings') }}:</strong> {{ settings_line(m.settings) }}</p>
+{% for step in m.steps %}
+{% if step.kind == 'tool_call' %}
+{% if step.tool == 'search_documentation' %}{% set ns.searches = ns.searches + 1 %}
+<p class="step"><strong>{{ t('ask.search_n', number=ns.searches) }}</strong> · <q>{{ step.text }}</q></p>
+{% elif step.tool != 'calculate' %}
+<p class="step"><strong>{{ t('ask.tool_%s' % step.tool) }}</strong> · {{ step.text }}</p>
+{% endif %}
+{% else %}
+{% if step.sources %}
+{% set best = step.sources | map(attribute='keyword_score') | select('number') | list %}
+{% set best = (best | max) if best else 0 %}
+<ol class="hits">
+{% for s in step.sources %}{% set ns.found = ns.found + [s.number] %}
+<li>
+<button type="button" class="cite" hx-get="/source/{{ s.passage_id }}" hx-target="#drawer">{{ s.number }}</button>
+<span>{{ s.title or s.file_name }}{% if s.section %} · {{ s.section.split(' › ') | last }}{% endif %}{% if s.page %} · {{ t('ask.page', page=s.page) }}{% endif %}
+{% if s.number in cited %}<span class="pill p-ok">{{ t('ask.cited') }}</span>{% endif %}
+<span class="note match">
+{% if s.keyword_rank %}{{ t('ask.by_keywords', rank=s.keyword_rank) }}{% if s.keyword_score is not none %} {{ bar(s.keyword_score, best) }} {{ '%.1f' | format(s.keyword_score) }}{% endif %}{% endif %}
+{% if s.keyword_rank and s.vector_rank %} · {% endif %}
+{% if s.vector_rank %}{{ t('ask.by_meaning', rank=s.vector_rank) }}{% if s.similarity is not none %} {{ bar(s.similarity, 1) }} {{ '%.2f' | format(s.similarity) }}{% endif %}{% endif %}
+</span></span>
+</li>
+{% endfor %}
+</ol>
+{% elif step.text %}
+<div class="note step-result md">{{ md(step.text, passage_ids) }}</div>
+{% endif %}
+{% endif %}
+{% endfor %}
+<p class="note">{% if ns.searches %}{{ t('ask.answer_cites', cited=(cited | select('in', ns.found) | list | unique | list | length), found=(ns.found | unique | list | length)) }}{% else %}{{ t('ask.answer_without_search') }}{% endif %}</p>
+{% endmacro %}
+
+{# settings_line(s) is a function of the page (routes_ask._settings_line). #}
+
+{# One stored message. #}
+{% macro message(m) %}
+{% if m.role == 'user' %}
+<div class="msg u">{{ m.content }}</div>
+{% if unanswered is defined and m.id in unanswered %}<p class="note unanswered">{{ t('ask.unanswered') }}</p>{% endif %}
+{% else %}
+{% set cited = m.content | cited_numbers %}
+<div class="msg a" id="m{{ m.id }}">
+<div class="md">{{ md(m.content, passage_ids) }}</div>
+{% if m.settings.limit %}<p class="note">{{ t('ask.stopped_limit') }}</p>{% elif m.settings.stopped %}<p class="note">{{ t('ask.stopped') }}</p>{% endif %}
+{% set refs = m.sources | selectattr('number', 'in', cited) | list %}
+{% if refs %}
+<div class="refs"><h3 class="note">{{ t('ask.references') }}</h3>{% for s in refs %}{{ reference(s) }}{% endfor %}</div>
+{% elif m.sources %}
+<p class="note">{{ t('ask.found_not_cited', numbers=m.sources | map(attribute='number') | map('string') | join(', ')) }}</p>
+{% endif %}
+<details class="more"><summary>{{ t('ask.search_steps') }}</summary>{{ search_steps(m) }}</details>
+<details class="more"><summary>{{ t('ask.how_made') }}</summary>{{ flow_diagram(message_flow(m)) }}</details>
+<p class="note cost">{{ t('ask.answer_cost', cost=usd(run_costs.get(m.run_id))) }}</p>
+</div>
+{% endif %}
+{% endmacro %}

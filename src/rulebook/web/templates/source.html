@@ -1,0 +1,17 @@
+{# The source viewer: one passage on its page. A fragment (for the drawer #drawer / #drawer-body)
+   and the body of source_page.html. Needs `p` (library.passage) and `corpus` (its label). #}
+{% set url_id = p.document_id | urlencode %}
+<article class="lib-source" aria-label="{{ t('library.source') }}">
+<div class="crumb">{{ corpus }}</div>
+<h3>{{ p.title }}</h3>
+<p class="note">{% if p.section %}{{ p.section }} · {% endif %}{{ t('library.p', page=p.page) }}{% if p.kind == 'commentary' %} · <span class="pill p-na">{{ t('library.commentary') }}</span>{% endif %}</p>
+{% if p.kind == 'commentary' %}<p class="note">{{ t('library.commentary_note') }}</p>{% endif %}
+<img class="lib-page" style="display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px;margin:8px 0" src="/library/page/{{ url_id }}/{{ p.page }}.png?passage={{ p.passage_id }}" alt="{{ t('library.page_image', page=p.page, title=p.title) }}" loading="lazy">
+<h4 style="margin:10px 0 0">{{ t('library.passage_text') }}</h4>
+<blockquote class="lib-quote" style="margin:6px 0 12px;padding:8px 12px;border-left:3px solid var(--hl);background:var(--zone);border-radius:6px;white-space:pre-line;font-size:14px">{{ p.text }}</blockquote>
+<div class="row">
+<a class="btn" href="/library/file/{{ url_id }}#page={{ p.page }}" target="_blank" rel="noopener">{{ t('library.open_pdf_at', page=p.page) }}</a>
+<a class="btn" href="/library/file/{{ url_id }}?download=1">{{ t('common.download') }}</a>
+<a href="/library/doc/{{ url_id }}?page={{ p.page }}">{{ t('library.open_document') }}</a>
+</div>
+</article>

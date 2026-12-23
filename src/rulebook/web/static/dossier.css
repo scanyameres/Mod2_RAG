@@ -1,0 +1,8 @@
+/* Dossier area: documents as <details> (the mockup's .doc button), quotes, the report. */
+details.doc>summary{cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;list-style:none}
+details.doc>summary::-webkit-details-marker{display:none}
+details.doc>summary .why{display:block;font-size:13.5px;color:var(--mute);margin-top:2px}
+.secs li.d2{padding-left:26px}.secs li.d3{padding-left:42px}
+q.excl{display:block;font-size:13px;color:var(--mute);margin-top:4px;quotes:"“" "”";font-style:italic}
+.report ul{padding-left:1.3em}.report li.sub{list-style:none;font-size:13px;color:#555}
+@media print{.top,.noprint,.drawer{display:none!important}.report{border:0;margin:0;padding:0}main{padding:0}}
