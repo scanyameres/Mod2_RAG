@@ -26,7 +26,8 @@ The reasons for this design (measurements, the alternatives considered, a red-te
 3. **Gaps.** One call lists the rules the project needs that the library lacks.
 4. **What changed.** Editing a fact re-runs the triage, with each document's previous decision as an anchor, and stores the difference.
 5. **Review (the user's work, no model).** The dossier page is built around it: three steps (facts → what applies → your review) and one card per regulation. Each section of the reading list is marked "complies", "needs action" or "not relevant", with a note (`dossier.set_review`, table `reviews`); the rest of a document can be marked at once. A document "to check" gets the user's decision (applies / does not apply), which overrides the model's verdict on the page, in the report and in Ask's search. Progress is counted per document and overall; reviews survive a new analysis. Ask's context carries the sections that need action and the notes.
-6. **Report.** Printable, with Markdown and PDF export; it includes the review and its notes.
+6. **Automatic check (one model call per section, paid, on request).** For one regulation at a time, `dossier.check_document` reads each listed section (its own text, without the subsections listed separately) next to the project's uploaded documents, and asks which requirements the project meets, misses, or gives no data for. Code keeps a requirement only if its quote is found word for word in the section, and turns "complies" / "does not comply" into "data missing" when the quote from the project's documents is not found. The result is a *suggestion* per section (table `checks`), shown next to the user's marks; "Accept" turns it into a mark, but the check never marks anything itself. The page shows the estimated cost first (about $0.06–0.10 per regulation), the spending limit stops it between sections, and a check is flagged as out of date when the project's documents change. One check per project runs at a time.
+7. **Report.** Printable, with Markdown and PDF export; it includes the review, its notes and the requirements the check found unmet.
 
 ## Data
 
@@ -38,7 +39,7 @@ The reasons for this design (measurements, the alternatives considered, a red-te
 
 ## Runs
 
-At most one answer per conversation and one analysis per project run at a time. Unique indexes on `runs` enforce this atomically, and `runs.start` raises `Busy`. A failure is sent as a `failed` event with a code (no key, timeout, rate limit, provider, restart), which the page shows translated; the details go to the server log. The browser's own `error` event (a dropped connection) is only a reconnect. A run's events can be read and cancelled only by the visitor who started it.
+At most one answer per conversation, one analysis and one check per project run at a time. Unique indexes on `runs` enforce this atomically, and `runs.start` raises `Busy`. A failure is sent as a `failed` event with a code (no key, timeout, rate limit, provider, restart), which the page shows translated; the details go to the server log. The browser's own `error` event (a dropped connection) is only a reconnect. A run's events can be read and cancelled only by the visitor who started it.
 
 ## Deployment
 
@@ -51,4 +52,5 @@ At most one answer per conversation and one analysis per project run at a time. 
 - **Per-document triage over outlines.** In experiments, asking about the whole library at once missed most documents. One call per document found every applicable document, with no false positives, for about $0.02 per project.
 - **Commentary is labelled, never dropped.** The CTE "documentos con comentarios" mix the binding text with ministry commentary. The commentary is useful, but the answers say which kind they quote.
 - **Every paid call goes through `costs.record`**, so each person's spending limit is exact and the admin sees costs per model.
+- **The check suggests, the user decides.** A model reading a short project description mostly finds missing data, and sometimes misreads a figure; quotes checked in code make each claim verifiable, and only the user's mark counts as reviewed.
 - **Interface in English, Catalan and German.** A test checks that every language has every text.

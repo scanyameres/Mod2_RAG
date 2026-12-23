@@ -63,6 +63,9 @@ def applicable_documents(project_id: int) -> list[str] | None
     # document ids that apply or are "to check"; None = no analysis yet
 def excluded_documents(project_id: int) -> set[str]
     # documents excluded by their own scope or by the user's call: Ask does not search them
+def checks(project_id: int) -> dict[tuple[str, int], dict]
+    # (document_id, node_id) → {suggestion, requirements, source_hash, checked_at}: the automatic
+    # check's suggestions; the user's marks stay in reviews()
 def project(project_id: int) -> dict | None                     # the projects row as dict
 def projects_for(owner_id: int | None, session_id: str | None) -> list[dict]
 ```

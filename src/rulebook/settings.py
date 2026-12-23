@@ -60,6 +60,14 @@ MAX_SECTION_CHARS = 24_000  # Longest section text returned by read_section in o
 # --- Dossier ---
 TRIAGE_OUTLINE_DEPTH = 2  # Levels of each document's tree shown to the triage model.
 TRIAGE_PARALLEL_CALLS = 8
+CHECK_SECTION_CHARS = 12_000  # Text of one section given to the compliance check.
+CHECK_PROJECT_CHARS = 16_000  # Text of the project's documents given to the compliance check.
+CHECK_MIN_SECTION_CHARS = 80  # A section with less text of its own (only a heading) is not checked.
+CHECK_MAX_REQUIREMENTS = 8  # Requirements listed per section.
+# Measured on the library (2026-12-23): Spanish and Catalan text gives about 2.3 characters per
+# token, and the model writes about 3,300 tokens per section (it reasons before the JSON).
+CHECK_CHARS_PER_TOKEN = 2.3
+CHECK_OUTPUT_TOKENS = 3300
 
 # --- Limits ---
 SPENDING_LIMIT_USD = 1.00  # Default per user; the admin can change it.

@@ -32,13 +32,13 @@
 </ol>
 
 <div id="run" class="zone runbox">
-{% if run_id %}
+{% if run_id or check_run %}
 <div class="row" style="justify-content:space-between">
 <div class="status" role="status"><span class="dot"></span><span id="rtext">{{ t('dossier.analysing') }}</span></div>
 <span class="note" id="rcount"></span>
 </div>
 <div class="bar" style="margin-top:8px"><i id="rbar" style="width:3%;background:var(--cob)"></i></div>
-<script type="application/json" id="run-data">{{ {"run": run_id, "back": "/p/" ~ p.id, "failed": t('dossier.run_failed')} | tojson_safe }}</script>
+<script type="application/json" id="run-data">{{ {"run": run_id or check_run, "back": "/p/" ~ p.id ~ ("?open=" ~ (checking | urlencode) if checking else ""), "failed": t('dossier.run_failed')} | tojson_safe }}</script>
 {% elif last_run and last_run.status == 'failed' %}
 <div class="row" style="justify-content:space-between"><span>{{ t('dossier.run_failed') }}{% if visitor.is_admin %} <span class="note">{{ last_run.error }}</span>{% endif %}</span>
 <form method="post" action="/p/{{ p.id }}/analyse" style="margin:0"><button class="btn pri">{{ t('common.retry') }}</button></form></div>
@@ -67,8 +67,8 @@
 <span class="note">{{ t('dossier.filter_label') }}:</span>
 {% for f in ('all', 'pending', 'action', 'complies', 'not_relevant') %}<button type="button" class="chip f-{{ f }}" data-f="{{ f }}" aria-pressed="{{ 'true' if f == 'all' else 'false' }}">{{ t('dossier.filter_all') if f == 'all' else t('dossier.s_%s' % f) }}{% if f != 'all' %} <b>{{ v.review[f] }}</b>{% endif %}</button>{% endfor %}
 </div>
-{% for d in v.documents.check %}{{ doc_card(p, d, t, open=loop.first) }}{% endfor %}
-{% for d in v.documents.applies %}{{ doc_card(p, d, t, open=(not v.documents.check and loop.first)) }}{% endfor %}
+{% for d in v.documents.check %}{{ doc_card(p, d, t, open=loop.first or d.id == checking, est=estimates.get(d.id), busy=busy, has_source=has_source, focus=d.id == checking) }}{% endfor %}
+{% for d in v.documents.applies %}{{ doc_card(p, d, t, open=(not v.documents.check and loop.first) or d.id == checking, est=estimates.get(d.id), busy=busy, has_source=has_source, focus=d.id == checking) }}{% endfor %}
 </div>
 <div id="t-gaps" class="hide">
 <p class="note" style="margin-top:12px">{{ t('dossier.gaps_hint') }}</p>

@@ -20,7 +20,13 @@ The dossier is the persistent object a project is built around (docs/rethink/03_
    a document marked "to check" gets the user's call ("applies" / "not_relevant"), which
    overrides the model's verdict on the page, in the report and in Ask's search. Reviews are
    kept when the analysis is redone (a section that leaves the reading list keeps its review).
-6. **What changed** (`set_fact`): changing a fact records a change and re-runs the triage with
+6. **Compliance check** (`start_check`, paid, per document on request): one call per section of
+   the reading list, in parallel, gives the section's requirements that concern the project and,
+   for each, whether the project's documents show it is met. Rules enforced in code: a
+   requirement needs a regulation quote found in the section's text (otherwise it is dropped);
+   "complies" / "does_not_comply" need a quote found in the project's documents (otherwise it
+   becomes "missing_data"). The result is a *suggestion* for the user's mark, never the mark itself.
+7. **What changed** (`set_fact`): changing a fact records a change and re-runs the triage with
    each document's previous decision as an anchor (so only what the fact affects moves); the
    decisions before and after are compared and stored as the change's diff.
 
@@ -36,10 +42,11 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 
-from rulebook import costs, db, i18n, library, llm, runs, settings
+from rulebook import app_settings, costs, db, i18n, library, llm, runs, settings
 
 # Decisive facts, in display order. Labels and questions: dossier.fact_<key> / dossier.q_<key>.
 FACT_KEYS = (
@@ -708,6 +715,183 @@ def _effective(verdict: str, call: str) -> str:
     return verdict
 
 
+# --------------------------------------------------------------------------- compliance check (paid)
+
+CHECK_STATUSES = ("complies", "does_not_comply", "missing_data")
+
+CHECK_PROMPT = """You check whether a building project meets one section of a regulation. An architect will review your answer.
+
+# Regulation: {title}
+# Section: {section}
+{section_text}
+
+# The project's documents (brief and files)
+{project}
+
+Task: list the concrete requirements of THIS section that concern this project. Leave out definitions, scope statements, and requirements for other uses, building types or situations this project does not have. At most {max_requirements}, the most important first. For each:
+- "requirement": the requirement in one short sentence in {language}, with its figure if it has one.
+- "regulation_quote": the exact words of the section that state it, copied character for character (keep their language), 5 to 30 words.
+- "status": "complies" if the project's documents show it is met; "does_not_comply" if they show it is not met; "missing_data" if they do not say enough to tell.
+- "project_quote": for complies or does_not_comply, the exact words of the project's documents that show it, copied character for character; "" for missing_data.
+- "explanation": one sentence in {language}: why, or which data of the project is missing.
+Never assume a value the project's documents do not state. If no requirement of this section concerns this project, return an empty list.
+Reply with JSON only: {{"requirements": [{{"requirement": "...", "regulation_quote": "...", "status": "...", "project_quote": "...", "explanation": "..."}}]}}"""
+
+
+def check_source(project_id: int) -> tuple[str, str]:
+    """(the project's text given to the check, a hash of it): a check made against another text is stale."""
+    import hashlib
+
+    text = source_text(project_id)[: settings.CHECK_PROJECT_CHARS]
+    return text, hashlib.sha1(text.encode()).hexdigest()[:16]
+
+
+def _check_parts(project_id: int, document_id: str) -> list[tuple[dict, list[int], int]]:
+    """(outline node, the nodes of its own text, that text's length) for each section of the
+    reading list worth checking. A section's own text leaves out its listed sub-sections (they
+    are checked on their own), so nothing is sent twice. No text is read here."""
+    decision = decisions(project_id).get(document_id)
+    if not decision:
+        return []
+    parts = library.own_parts(document_id, decision["sections"])
+    return [(n, parts[n["id"]]["nodes"], parts[n["id"]]["chars"])
+            for n in library.outline(document_id, settings.TRIAGE_OUTLINE_DEPTH)
+            if n["id"] in parts and parts[n["id"]]["chars"] >= settings.CHECK_MIN_SECTION_CHARS]
+
+
+def _check_units(project_id: int, document_id: str) -> list[tuple[dict, str]]:
+    """(outline node, its own text) for each section to check (see _check_parts)."""
+    return [(n, library.nodes_text(ids, settings.CHECK_SECTION_CHARS))
+            for n, ids, _ in _check_parts(project_id, document_id)]
+
+
+def check_estimate(project_id: int, document_id: str, model: str = settings.DOSSIER_MODEL) -> dict:
+    """{sections, tokens, cost (None if prices are unknown)} of checking one document, before running it."""
+    parts = _check_parts(project_id, document_id)
+    project_text, _ = check_source(project_id)
+    chars = sum(min(size, settings.CHECK_SECTION_CHARS) + len(project_text) + len(CHECK_PROMPT) for _, _, size in parts)
+    tokens_in = int(chars / settings.CHECK_CHARS_PER_TOKEN)
+    tokens_out = settings.CHECK_OUTPUT_TOKENS * len(parts)
+    prices = costs.cached_price(model)  # page loads never wait for the price list
+    cost = tokens_in * prices[0] + tokens_out * prices[1] if prices else None
+    return {"sections": len(parts), "tokens": tokens_in + tokens_out, "cost": cost}
+
+
+def _suggestion(requirements: list[dict]) -> str:
+    """The mark a section's requirements suggest (the user decides)."""
+    if not requirements:
+        return "not_relevant"
+    found = {r["status"] for r in requirements}
+    if "does_not_comply" in found:
+        return "action"
+    if "missing_data" in found:
+        return "missing_data"
+    return "complies"
+
+
+def check_section(project_id: int, document: dict, unit: tuple[dict, str], lang: str,
+                  run: runs.Run | None = None) -> dict:
+    """One call: the section's requirements and whether the project meets them (quotes checked in code)."""
+    n, section = unit
+    project_text, _ = check_source(project_id)
+    prompt = CHECK_PROMPT.format(title=document["title"], section=" › ".join((library.node(n["id"]) or {}).get("path") or [n["title"]]),
+                                 section_text=section, project=project_text or "(no text)",
+                                 max_requirements=settings.CHECK_MAX_REQUIREMENTS, language=i18n.language_name(lang))
+    data = _call(prompt, project_id, run, max_tokens=6000)
+    raw = data.get("requirements") or []
+    requirements = []
+    for r in raw if isinstance(raw, list) else []:
+        if not isinstance(r, dict) or not str(r.get("requirement") or "").strip():
+            continue
+        quote = str(r.get("regulation_quote") or "").strip()
+        if not quote_found(quote, section):
+            continue  # a requirement the section does not state is not shown
+        status = r.get("status") if r.get("status") in CHECK_STATUSES else "missing_data"
+        evidence = str(r.get("project_quote") or "").strip()
+        explanation = str(r.get("explanation") or "").strip()
+        if status != "missing_data" and not quote_found(evidence, project_text, min_chars=4):
+            status, evidence = "missing_data", ""  # a verdict without words of the project proves nothing
+        requirements.append({"requirement": str(r["requirement"]).strip(), "regulation_quote": quote, "status": status,
+                             "project_quote": evidence if status != "missing_data" else "", "explanation": explanation})
+    return {"suggestion": _suggestion(requirements), "requirements": requirements[: settings.CHECK_MAX_REQUIREMENTS]}
+
+
+def save_check(project_id: int, document_id: str, node_id: int, result: dict, source_hash: str,
+               run_id: str | None) -> None:
+    with db.app() as con:
+        con.execute("INSERT INTO checks (project_id, document_id, node_id, suggestion, requirements, source_hash, run_id,"
+                    " checked_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT (project_id, document_id, node_id) DO UPDATE SET"
+                    " suggestion=excluded.suggestion, requirements=excluded.requirements,"
+                    " source_hash=excluded.source_hash, run_id=excluded.run_id, checked_at=excluded.checked_at",
+                    (project_id, document_id, node_id, result["suggestion"],
+                     json.dumps(result["requirements"], ensure_ascii=False), source_hash, run_id, _now()))
+
+
+def checks(project_id: int) -> dict[tuple[str, int], dict]:
+    """(document_id, node_id) → {suggestion, requirements, source_hash, checked_at}."""
+    with db.app() as con:
+        rows = con.execute("SELECT * FROM checks WHERE project_id=?", (project_id,)).fetchall()
+    return {(r["document_id"], r["node_id"]): {"suggestion": r["suggestion"], "requirements": json.loads(r["requirements"]),
+                                               "source_hash": r["source_hash"], "checked_at": r["checked_at"]}
+            for r in rows}
+
+
+def check_document(project_id: int, document_id: str, lang: str, run: runs.Run | None = None,
+                   over_limit: Callable[[], bool] | None = None) -> dict:
+    """Check every section of a document's reading list, in parallel; each result is saved as it
+    arrives. Stops starting new calls when `over_limit()` says the spending limit is reached."""
+    document = library.document(document_id) or {"title": document_id}
+    units = _check_units(project_id, document_id)
+    _, source_hash = check_source(project_id)
+    total, done, skipped, errors = len(units), 0, 0, []
+
+    def one(unit):
+        if (run and run.cancelled) or (over_limit and over_limit()):
+            return None
+        return check_section(project_id, document, unit, lang, run)
+
+    if run:
+        run.emit("progress", done=0, total=total, text=i18n.t("dossier.check_progress", lang, title=document["title"],
+                                                              done=0, total=total))
+    with ThreadPoolExecutor(settings.TRIAGE_PARALLEL_CALLS) as pool:
+        futures = {pool.submit(one, u): u for u in units}
+        for future in as_completed(futures):
+            unit = futures[future]
+            try:
+                result = future.result()
+            except Exception as error:  # noqa: BLE001 — one section failed: the others are kept
+                errors.append(error)
+                result = None
+            if result is None:
+                skipped += 1
+            else:
+                save_check(project_id, document_id, unit[0]["id"], result, source_hash, run.id if run else None)
+            done += 1
+            if run:
+                run.emit("progress", done=done, total=total,
+                         text=i18n.t("dossier.check_progress", lang, title=document["title"], done=done, total=total))
+    if units and len(errors) == len(units):
+        raise errors[0]
+    return {"project_id": project_id, "checked": total - skipped, "skipped": skipped}
+
+
+def start_check(project_id: int, document_id: str, lang: str, owner_id: int | None, session_id: str | None,
+                wait: bool = False) -> str:
+    """Start the check of one document as a run (kind "check"); raises runs.Busy if one is running."""
+    limit = app_settings.load()["spending_limit"]
+    return runs.start("check", lambda run: check_document(project_id, document_id, lang, run,
+                                                          lambda: costs.spent(owner_id, session_id) >= limit),
+                      owner_id=owner_id, session_id=session_id, project_id=project_id, wait=wait)
+
+
+def active_check(project_id: int) -> str | None:
+    """Id of the check run still working on this project, if any."""
+    with db.app() as con:
+        row = con.execute("SELECT id FROM runs WHERE project_id=? AND kind='check' AND status='running'"
+                          " ORDER BY created_at DESC LIMIT 1", (project_id,)).fetchone()
+    return row["id"] if row else None
+
+
 # --------------------------------------------------------------------------- reading the dossier
 
 
@@ -723,12 +907,16 @@ def view(project_id: int) -> dict:
     groups: dict[str, list] = {v: [] for v in VERDICTS}
     section_count = 0
     marks = reviews(project_id)
+    found = checks(project_id)
+    _, current_hash = check_source(project_id)
     overall = _progress([])
     for document_id, d in decisions(project_id).items():
         doc = library.document(document_id) or {"title": document_id, "corpus_id": ""}
         chosen = set(d["sections"])
-        sections = [{**n, "review": marks.get((document_id, n["id"]), {"status": "", "note": ""})}
+        sections = [{**n, "review": marks.get((document_id, n["id"]), {"status": "", "note": ""}),
+                     "check": found.get((document_id, n["id"]))}
                     for n in library.outline(document_id, settings.TRIAGE_OUTLINE_DEPTH) if n["id"] in chosen]
+        checked = [s["check"] for s in sections if s["check"]]
         call = marks.get((document_id, 0), {}).get("status", "")
         verdict = _effective(d["verdict"], call)
         progress = _progress([s["review"]["status"] for s in sections])
@@ -738,7 +926,12 @@ def view(project_id: int) -> dict:
         groups[verdict].append({"id": document_id, "anchor": _anchor(document_id), "title": doc["title"],
                                 "corpus_id": doc.get("corpus_id", ""), "verdict": d["verdict"], "call": call,
                                 "reason": d["reason"], "quote": d["quote"], "facts_used": d["facts_used"],
-                                "sections": sections, "progress": progress})
+                                "sections": sections, "progress": progress,
+                                "check": {"sections": len(checked),
+                                          "stale": any(c["source_hash"] != current_hash for c in checked),
+                                          "date": max((c["checked_at"] for c in checked), default="")[:10],
+                                          **{k: sum(1 for c in checked if c["suggestion"] == k)
+                                             for k in ("complies", "action", "missing_data", "not_relevant")}}})
     for items in groups.values():
         items.sort(key=lambda x: (x["corpus_id"], x["title"]))
     all_facts, all_gaps = facts(project_id), gaps(project_id)
@@ -834,6 +1027,12 @@ def context(project_id: int, lang: str) -> str:
             note = s["review"]["note"][:200]
             lines.append(f"- {d['title']} › {s['title'][:60]} [{s['id']}]: {s['review']['status'] or 'to review'}"
                          + (f"; note: {note}" if note else ""))
+    issues = [(d, s, q) for verdict in ("applies", "check") for d in v["documents"][verdict] for s in d["sections"]
+              if s["check"] for q in s["check"]["requirements"] if q["status"] == "does_not_comply"]
+    if issues:  # findings of the automatic check (suggestions, not yet confirmed by the user)
+        lines.append("Automatic check: requirements the project's documents seem not to meet (unconfirmed):")
+        lines += [f"- {d['title']} › {s['title'][:60]} [{s['id']}]: {q['requirement']} ({q['explanation'][:160]})"
+                  for d, s, q in issues[:20]]
     if v["gaps"]:
         lines.append("Not in the library (say so if asked about these): "
                      + "; ".join(f"{g['topic']} ({g['regulation']})" for g in v["gaps"]))
@@ -902,7 +1101,23 @@ def load_demo(owner_id: int | None, session_id: str | None, lang: str = settings
                                                      "quote": d["quote"], "facts_used": d["facts_used"],
                                                      "sections": sections}, None)
     _load_demo_reviews(project_id, snap.get("reviews", []), lang)
+    _load_demo_checks(project_id, snap.get("checks", []), lang)
     return project_id
+
+
+def _load_demo_checks(project_id: int, items: list[dict], lang: str) -> None:
+    """The demo's stored compliance checks (sections found by title), in `lang` when available."""
+    _, source_hash = check_source(project_id)
+    for item in items:
+        decision = decisions(project_id).get(item["document_id"])
+        if decision is None:
+            continue
+        titles = {n["title"]: n["id"] for n in library.outline(item["document_id"], settings.TRIAGE_OUTLINE_DEPTH)
+                  if n["id"] in decision["sections"]}
+        node_id = titles.get(item["section"])
+        result = item["result"].get(lang) or item["result"].get(settings.DEFAULT_LANGUAGE)
+        if node_id is not None and result:
+            save_check(project_id, item["document_id"], node_id, result, source_hash, None)
 
 
 def _load_demo_reviews(project_id: int, items: list[dict], lang: str) -> None:

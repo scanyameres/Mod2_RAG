@@ -51,3 +51,11 @@
     });
   }
 }
+
+// After a check (or a link to one regulation), bring its card into view.
+// The browser would otherwise restore the old scroll position after a reload.
+const focused = document.querySelector(".rdoc[data-focus]");
+if (focused) {
+  history.scrollRestoration = "manual";
+  focused.scrollIntoView({ block: "start" });
+}

@@ -35,9 +35,9 @@
 
 {# One regulation of the review list: header with its progress, the user's call when it is
    "to check", and its sections with their marks. Swapped whole after every mark (htmx). #}
-{% macro doc_card(p, d, t, open=False) -%}
+{% macro doc_card(p, d, t, open=False, est=None, busy=False, has_source=True, focus=False) -%}
 {% set pr = d.progress %}
-<details class="rdoc{% if d.verdict == 'check' and not d.call %} decide{% endif %}" id="{{ d.anchor }}"{% if open %} open{% endif %}>
+<details class="rdoc{% if d.verdict == 'check' and not d.call %} decide{% endif %}" id="{{ d.anchor }}"{% if open %} open{% endif %}{% if focus %} data-focus{% endif %}>
 <summary>
 <span class="rdoc-head"><strong>{{ d.title }}</strong><span class="why">{{ d.reason }}</span></span>
 <span class="rdoc-side">
@@ -55,6 +55,7 @@
 <div class="row" style="gap:6px"><button class="btn pri" name="status" value="applies">{{ t('dossier.decide_applies') }}</button><button class="btn" name="status" value="not_relevant">{{ t('dossier.decide_not') }}</button></div>{% endif %}
 </form>
 {% endif %}
+{% if d.verdict != 'check' or d.call == 'applies' %}{{ check_box(p, d, t, est, busy, has_source) }}{% endif %}
 <p class="note links">
 <a href="/library/doc/{{ d.id | urlencode }}">{{ t('dossier.open_document') }}</a> ·
 <a href="/ask?project={{ p.id }}&amp;q={{ t('dossier.ask_document_q', title=d.title) | urlencode }}">{{ t('dossier.ask_document') }}</a>
@@ -67,6 +68,7 @@
 <a href="/library/file/{{ d.id | urlencode }}#page={{ s.page_start }}" target="_blank" rel="noopener">{{ s.title }}</a>
 <span class="pg">{{ t('dossier.page', page=s.page_start) }}</span>
 <span class="sr">{{ t('dossier.s_%s' % st) }}</span>
+{% if s.check %}{{ suggestion(p, d, s, t) }}{% endif %}
 <details class="rnote"{% if s.review.note %} open{% endif %}>
 <summary title="{{ t('dossier.note') }}">✎ {{ t('dossier.note') }}</summary>
 <form method="post" action="/p/{{ p.id }}/review" hx-post="/p/{{ p.id }}/review" hx-target="#{{ d.anchor }}" hx-swap="outerHTML">
@@ -107,4 +109,48 @@
 {{ progress_bar(r, t('dossier.step3_state', reviewed=r.reviewed, total=r.total)) }}
 </div>
 </li>
+{%- endmacro %}
+
+
+{# The mark a check suggests, its reasons, and "Accept" (sets the user's mark). #}
+{% macro suggestion(p, d, s, t) -%}
+{% set c = s.check %}{% set target = {'complies': 'complies', 'action': 'action', 'not_relevant': 'not_relevant'}.get(c.suggestion) %}
+<div class="sline">
+<details class="sugg sg-{{ c.suggestion }}">
+<summary><span class="sgchip">{{ t('dossier.sg_%s' % c.suggestion) }}</span>{% if c.requirements %} <span class="note">{{ t('dossier.why') }}</span>{% endif %}</summary>
+{% if c.requirements %}<ul class="reqs">
+{% for r in c.requirements %}<li class="rq rq-{{ r.status }}">
+<div><b class="rqst">{{ t('dossier.req_%s' % r.status) }}</b> {{ r.requirement }}</div>
+<div class="note"><span class="lbl">{{ t('dossier.req_regulation') }}:</span> “{{ r.regulation_quote }}”</div>
+{% if r.project_quote %}<div class="note"><span class="lbl">{{ t('dossier.req_project') }}:</span> “{{ r.project_quote }}”</div>{% endif %}
+{% if r.explanation %}<div class="note">{{ r.explanation }}</div>{% endif %}
+</li>{% endfor %}
+</ul>{% endif %}
+</details>
+{% if target and s.review.status != target %}<form class="acc" method="post" action="/p/{{ p.id }}/review" hx-post="/p/{{ p.id }}/review" hx-target="#{{ d.anchor }}" hx-swap="outerHTML">
+<input type="hidden" name="document_id" value="{{ d.id }}"><input type="hidden" name="node" value="{{ s.id }}"><input type="hidden" name="status" value="{{ target }}">
+<button class="mk">{{ t('dossier.accept') }}</button></form>{% endif %}
+</div>
+{%- endmacro %}
+
+{# The automatic check of one regulation: start it, or its summary and "Accept all". #}
+{% macro check_box(p, d, t, est, busy, has_source) -%}
+{% set c = d.check %}
+{% set acceptable = d.sections | selectattr('check') | selectattr('review.status', 'equalto', '') | rejectattr('check.suggestion', 'equalto', 'missing_data') | list %}
+<div class="checkbox">
+<div><strong>{{ t('dossier.check_title') }}</strong>
+{% if c.sections %}<div class="state">{{ t('dossier.check_summary', date=c.date, complies=c.complies, action=c.action, missing=c.missing_data, none=c.not_relevant) }}</div>
+{% if c.stale %}<div class="note t-action">{{ t('dossier.check_stale') }}</div>{% endif %}
+{% else %}<div class="note">{{ t('dossier.check_intro') }}</div>{% endif %}
+</div>
+<div class="row" style="gap:6px">
+{% if acceptable %}<form method="post" action="/p/{{ p.id }}/review" hx-post="/p/{{ p.id }}/review" hx-target="#{{ d.anchor }}" hx-swap="outerHTML" style="margin:0">
+<input type="hidden" name="document_id" value="{{ d.id }}"><input type="hidden" name="node" value="accept">
+<button class="btn pri">{{ t('dossier.accept_all', count=acceptable | length) }}</button></form>{% endif %}
+{% if not has_source %}<span class="note">{{ t('dossier.check_no_source') }}</span>
+{% elif est and est.sections %}<form method="post" action="/p/{{ p.id }}/check" style="margin:0">
+<input type="hidden" name="document_id" value="{{ d.id }}">
+<button class="btn{% if not c.sections and not acceptable %} pri{% endif %}"{% if busy %} disabled title="{{ t('dossier.check_busy_other') }}"{% endif %}>{{ t('dossier.check_again', cost=usd(est.cost)) if c.sections else t('dossier.check_button', sections=est.sections, cost=usd(est.cost)) }}</button></form>{% endif %}
+</div>
+</div>
 {%- endmacro %}

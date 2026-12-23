@@ -405,3 +405,13 @@ def test_leftover_bookmarks_are_ignored(tmp_path):
     assert parsed.structure == "headings"
     assert [n.title for n in parsed.nodes] == ["Article 1 Title across the whole width",
                                                "Article 2 Title across the whole width"]
+
+
+def test_own_parts_leave_out_listed_subsections(lib):
+    doc, parent, child = next((d["id"], n, m) for d in library.documents() for nodes in [library.outline(d["id"], 9)]
+                              for n in nodes for m in nodes if m["parent_id"] == n["id"])
+    both = library.own_parts(doc, [parent["id"], child["id"]])
+    alone = library.own_parts(doc, [parent["id"]])
+    assert child["id"] not in both[parent["id"]]["nodes"] and child["id"] in alone[parent["id"]]["nodes"]
+    assert both[parent["id"]]["chars"] + both[child["id"]]["chars"] <= alone[parent["id"]]["chars"] + 1
+    assert library.nodes_text(both[child["id"]]["nodes"])

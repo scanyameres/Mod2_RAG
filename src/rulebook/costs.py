@@ -52,6 +52,11 @@ def load_prices_in_background() -> None:
     threading.Thread(target=_prices, daemon=True).start()
 
 
+def cached_price(model: str) -> tuple[float, float] | None:
+    """(USD per input token, per output token) from prices already fetched; never waits."""
+    return _cache["prices"].get(model)
+
+
 def answer_estimate(model: str) -> float | None:
     """Rough cost of a typical answer with this model, from prices already fetched (never waits)."""
     p = _cache["prices"].get(model)

@@ -1,4 +1,4 @@
 {# htmx answer to a mark: the regulation's card, and the overall progress out of band. #}
 {% from "dossier_macros.html" import doc_card, review_step %}
-{{ doc_card(p, d, t, open=True) }}
+{{ doc_card(p, d, t, open=True, est=est, busy=busy, has_source=has_source) }}
 {{ review_step(v, t, oob=True) }}

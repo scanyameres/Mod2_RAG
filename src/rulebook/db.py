@@ -136,6 +136,17 @@ CREATE TABLE IF NOT EXISTS reviews (          -- the user's own review of the do
     updated_at TEXT NOT NULL,
     PRIMARY KEY (project_id, document_id, node_id)
 );
+CREATE TABLE IF NOT EXISTS checks (           -- automatic check of a section against the project's documents
+    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    document_id TEXT NOT NULL,
+    node_id INTEGER NOT NULL,
+    suggestion TEXT NOT NULL,       -- complies | action | missing_data | not_relevant
+    requirements TEXT NOT NULL DEFAULT '[]', -- JSON list: requirement, status, quotes, explanation
+    source_hash TEXT NOT NULL,      -- of the project's text it was checked against
+    run_id TEXT,
+    checked_at TEXT NOT NULL,
+    PRIMARY KEY (project_id, document_id, node_id)
+);
 CREATE TABLE IF NOT EXISTS gaps (
     id INTEGER PRIMARY KEY,
     project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
@@ -229,6 +240,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS one_running_answer ON runs(conversation_id)
     WHERE status = 'running' AND kind = 'answer' AND conversation_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS one_running_analysis ON runs(project_id)
     WHERE status = 'running' AND kind = 'analyse' AND project_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS one_running_check ON runs(project_id)
+    WHERE status = 'running' AND kind = 'check' AND project_id IS NOT NULL;
 CREATE TABLE IF NOT EXISTS secrets (          -- made by the app itself (e.g. the cookie key)
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL

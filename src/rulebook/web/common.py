@@ -21,6 +21,7 @@ from rulebook import app_settings, config, costs, i18n, settings, users
 
 COOKIE = "rb"
 templates = Jinja2Templates(directory=str(settings.PROJECT_ROOT / "src" / "rulebook" / "web" / "templates"))
+templates.env.globals["usd"] = costs.format_usd  # also inside imported macros
 
 
 @lru_cache(maxsize=1)

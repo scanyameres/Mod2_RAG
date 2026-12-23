@@ -26,6 +26,10 @@ DOCS = {
 }
 CORPORA = [library.Corpus("cte", "CTE", jurisdiction="es"), library.Corpus("gencat", "Catalonia", jurisdiction="es/ct"),
            library.Corpus("poum_terrassa", "Terrassa", jurisdiction="es/ct/terrassa")]
+SECTION_TEXT = {
+    11: "Los edificios se compartimentarán en sectores de incendio. La superficie construida de cada sector no excederá de 2.500 m2 en uso Administrativo.",
+    12: "La anchura libre de las escaleras previstas para la evacuación descendente será como mínimo 1,00 m para una ocupación de hasta 100 personas.",
+}
 BRIEF = "New office building in Terrassa, ground floor + 4, about 4,000 m2, 300 people, reinforced concrete."
 
 
@@ -46,6 +50,10 @@ def fake_library(monkeypatch):
     monkeypatch.setattr(library, "document", lambda d: next((x for x in documents() if x["id"] == d), None))
     monkeypatch.setattr(library, "outline", outline)
     monkeypatch.setattr(library, "scope_text", lambda d, max_chars=6000: DOCS[d]["scope"])
+    monkeypatch.setattr(library, "own_parts", lambda doc, listed: {n: {"nodes": [n], "chars": len(SECTION_TEXT.get(n, ""))}
+                                                                   for n in listed})
+    monkeypatch.setattr(library, "nodes_text", lambda ids, max_chars=0: " ".join(SECTION_TEXT.get(n, "") for n in ids))
+    monkeypatch.setattr(library, "node", lambda n: {"id": n, "path": ["SI", f"node {n}"]})
     original = dossier.start_analysis
     monkeypatch.setattr(dossier, "start_analysis", lambda *a, **k: original(*a, **{**k, "wait": True}))
 
@@ -59,6 +67,18 @@ def script(model, messages, tools):
                           "occupancy": {"value": "300", "quote": "300 people"},
                           "structure": {"value": "reinforced concrete", "quote": "made of concrete"},  # not verbatim
                           "works": {"value": "new building", "quote": ""}}}  # inferred
+    if "You check whether a building project meets" in prompt:
+        if "node 11" in prompt:
+            return {"requirements": [
+                {"requirement": "Sectors of at most 2,500 m2", "status": "complies", "project_quote": "about 4,000 m2",
+                 "regulation_quote": "La superficie construida de cada sector no excederá de 2.500 m2",
+                 "explanation": "Each floor is smaller."},
+                {"requirement": "Invented rule", "status": "complies", "project_quote": "300 people",
+                 "regulation_quote": "todas las plantas serán de madera", "explanation": "x"}]}  # not in the section
+        return {"requirements": [
+            {"requirement": "Stairs at least 1.00 m wide", "status": "does_not_comply",
+             "project_quote": "stairs 0.90 m wide",  # not in the brief: becomes "missing data"
+             "regulation_quote": "será como mínimo 1,00 m", "explanation": "Too narrow."}]}
     if "NO document of the library covers" in prompt:
         return {"gaps": [{"topic": "Workplace toilets", "regulation": "RD 486/1997"}]}
     if "# Document: DB SI" in prompt:
@@ -345,3 +365,49 @@ def test_review_page_marks_toggle_and_rest(client, fake_llm):
                                                          "status": "complies"}).status_code == 400
     assert TestClient(client.app).post(f"/p/{project_id}/review", data={"document_id": "cte/SI.pdf", "node": "11",
                                                                          "status": "complies"}).status_code == 403
+
+
+# --- The automatic compliance check ---
+
+def test_check_keeps_only_quoted_requirements_and_verdicts(analysed):
+    assert dossier.check_estimate(analysed, "cte/SI.pdf")["sections"] == 2
+    run_id = dossier.start_check(analysed, "cte/SI.pdf", "en", None, "s1", wait=True)
+    assert runs.get(run_id)["status"] == "done", runs.get(run_id)["error"]
+    found = dossier.checks(analysed)
+    first, second = found[("cte/SI.pdf", 11)], found[("cte/SI.pdf", 12)]
+    assert [r["requirement"] for r in first["requirements"]] == ["Sectors of at most 2,500 m2"]  # invented one dropped
+    assert first["suggestion"] == "complies" and first["requirements"][0]["project_quote"] == "about 4,000 m2"
+    assert second["requirements"][0]["status"] == "missing_data"  # its project quote is not in the documents
+    assert second["requirements"][0]["project_quote"] == "" and second["suggestion"] == "missing_data"
+    si = next(d for d in dossier.view(analysed)["documents"]["applies"] if d["id"] == "cte/SI.pdf")
+    assert si["check"]["sections"] == 2 and si["check"]["complies"] == 1 and not si["check"]["stale"]
+    assert dossier.reviews(analysed) == {}  # a suggestion never sets the user's mark
+    dossier.update_project(analysed, "Office", BRIEF + " Changed.")
+    si = next(d for d in dossier.view(analysed)["documents"]["applies"] if d["id"] == "cte/SI.pdf")
+    assert si["check"]["stale"]
+
+
+def test_check_stops_at_the_spending_limit(analysed):
+    result = dossier.check_document(analysed, "cte/SI.pdf", "en", over_limit=lambda: True)
+    assert result == {"project_id": analysed, "checked": 0, "skipped": 2}
+    assert dossier.checks(analysed) == {}
+
+
+def test_check_page_start_and_accept(client, fake_llm):
+    fake_llm.script = script
+    r = client.post("/projects", data={"name": "Office", "brief": BRIEF, "jurisdiction": "es/ct/terrassa"})
+    project_id = int(str(r.url).rsplit("/", 1)[-1])
+    assert "Check this regulation (2 sections" in r.text
+    original = dossier.start_check
+    import rulebook.web.routes_dossier as routes
+    routes.dossier.start_check = lambda *a, **k: original(*a, **{**k, "wait": True})
+    try:
+        r = client.post(f"/p/{project_id}/check", data={"document_id": "cte/SI.pdf"})
+    finally:
+        routes.dossier.start_check = original
+    assert r.status_code == 200 and "Suggested: complies" in r.text and "Accept 1 suggestions" in r.text
+    client.post(f"/p/{project_id}/review", data={"document_id": "cte/SI.pdf", "node": "accept"},
+                headers={"HX-Request": "true"})
+    assert dossier.reviews(project_id) == {("cte/SI.pdf", 11): {**dossier.reviews(project_id)[("cte/SI.pdf", 11)],
+                                                                "status": "complies"}}  # "missing data" left to the user
+    assert client.post(f"/p/{project_id}/check", data={"document_id": "nope.pdf"}).status_code == 404

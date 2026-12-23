@@ -197,6 +197,43 @@ def _compose(rows, max_chars: int) -> tuple[str, list[int], bool]:
     return "".join(parts), ids, False
 
 
+def own_parts(document_id: str, listed: list[int]) -> dict[int, dict]:
+    """For each listed node: the nodes whose text is its own (its subtree minus the subtrees of
+    other listed nodes) and the length of that text. One pass over the document, no text read.
+    Returns {node_id: {"nodes": [ids], "chars": n}}."""
+    with db.library() as con:
+        nodes = con.execute("SELECT id, depth FROM nodes WHERE document_id=? ORDER BY position", (document_id,)).fetchall()
+        sizes = dict(con.execute("SELECT node_id, SUM(LENGTH(text)) FROM passages WHERE document_id=? GROUP BY node_id",
+                                 (document_id,)).fetchall())
+    wanted, result = set(listed), {}
+    for i, n in enumerate(nodes):
+        if n["id"] not in wanted:
+            continue
+        own, skip_depth = [n["id"]], None
+        for m in nodes[i + 1:]:
+            if m["depth"] <= n["depth"]:
+                break
+            if skip_depth is not None and m["depth"] > skip_depth:
+                continue
+            skip_depth = None
+            if m["id"] in wanted:  # read on its own: leave its subtree out
+                skip_depth = m["depth"]
+                continue
+            own.append(m["id"])
+        result[n["id"]] = {"nodes": own, "chars": sum(sizes.get(x) or 0 for x in own)}
+    return result
+
+
+def nodes_text(node_ids: list[int], max_chars: int = settings.MAX_SECTION_CHARS) -> str:
+    """The text of these nodes' own passages, composed like section_text."""
+    if not node_ids:
+        return ""
+    with db.library() as con:
+        rows = con.execute(f"SELECT id, node_id, page, kind, text FROM passages WHERE node_id IN ({','.join('?' * len(node_ids))})"
+                           " ORDER BY id", node_ids).fetchall()
+    return _compose(rows, max_chars)[0]
+
+
 def section_text(node_id: int, max_chars: int = settings.MAX_SECTION_CHARS) -> dict:
     """The whole text of a node and the nodes below it, with "[p. N]" page markers and
     commentary paragraphs prefixed "[commentary] "."""

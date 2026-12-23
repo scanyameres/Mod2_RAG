@@ -55,6 +55,13 @@ def blocks(project_id: int, lang: str) -> list[tuple[str, str]]:
             status = t(f"dossier.s_{s['review']['status'] or 'pending'}")
             out.append(("li", f"{d['title']} › {s['title']} (p. {s['page_start']})"))
             out.append(("sub", t("dossier.report_mark", status=status, note=s["review"]["note"] or "–")))
+    issues = [(d, s, q) for verdict in ("applies", "check") for d in v["documents"][verdict] for s in d["sections"]
+              if s["check"] for q in s["check"]["requirements"] if q["status"] == "does_not_comply"]
+    if issues:
+        out.append(("h2", t("dossier.report_check_issues", count=len(issues))))
+        for d, s, q in issues:
+            out.append(("li", f"{d['title']} › {s['title']} (p. {s['page_start']}): {q['requirement']}"))
+            out.append(("sub", f"“{q['regulation_quote']}” — “{q['project_quote']}”. {q['explanation']}"))
     if v["documents"]["not_applicable"]:
         out.append(("h2", t("dossier.report_excluded", count=v["counts"]["not_applicable"])))
         for d in v["documents"]["not_applicable"]:

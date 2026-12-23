@@ -9,6 +9,7 @@
 - POST /p/{id}/facts/{key}          set / confirm a fact; re-triages if it changes the analysis
 - POST /p/{id}/review               mark a section, the rest of a document, or decide a "to check"
                                     document; note (htmx answer: the document's card + progress)
+- POST /p/{id}/check                check one regulation against the project's documents (paid run)
 - GET  /p/{id}/changes              what changed
 - GET  /p/{id}/report[.md|.pdf]     the report: printable page, Markdown, PDF
 - GET  /p/{id}/edit                 change name and brief, add or remove files, delete the project
@@ -117,13 +118,43 @@ def open_demo(request: Request):
     return RedirectResponse(f"/p/{project_id}", status_code=303)
 
 
+def _check_context(project_id: int, documents: list[dict]) -> dict:
+    """What the cards need to offer the automatic check: estimates, whether one runs, whether there is text."""
+    return {"estimates": {d["id"]: dossier.check_estimate(project_id, d["id"]) for d in documents},
+            "busy": bool(dossier.active_check(project_id) or dossier.active_run(project_id)),
+            "has_source": bool(dossier.check_source(project_id)[0].strip())}
+
+
 @router.get("/p/{project_id}", response_class=HTMLResponse)
-def dossier_page(request: Request, project_id: int, error: str = ""):
+def dossier_page(request: Request, project_id: int, error: str = "", open: str = ""):
     visitor, row = _own_project(request, project_id)
     location = dict(dossier.jurisdictions(visitor.lang)).get(row["jurisdiction"], row["jurisdiction"])
-    return render(request, "project.html", v=dossier.view(project_id), run_id=dossier.active_run(project_id),
+    v = dossier.view(project_id)
+    reviewable = v["documents"]["applies"] + v["documents"]["check"]
+    return render(request, "project.html", v=v, run_id=dossier.active_run(project_id),
+                  check_run=dossier.active_check(project_id), checking=open,
                   last_run=dossier.last_run(project_id), n_changes=len(dossier.changes(project_id)), error=error,
-                  location=location)
+                  location=location, **_check_context(project_id, reviewable))
+
+
+@router.post("/p/{project_id}/check")
+def check(request: Request, project_id: int, document_id: str = Form(...)):
+    """Start the automatic check of one regulation; the page follows the run and reloads."""
+    visitor, _ = _own_project(request, project_id)
+    back = f"/p/{project_id}?" + urlencode({"open": document_id})
+    if document_id not in dossier.decisions(project_id):
+        raise HTTPException(404, visitor.t("common.not_found"))
+    if not dossier.check_source(project_id)[0].strip():
+        return RedirectResponse(back + "&error=no_source", status_code=303)
+    if _over_limit(visitor):
+        return RedirectResponse(back + "&error=limit", status_code=303)
+    if dossier.active_run(project_id):
+        return RedirectResponse(back + "&error=busy", status_code=303)
+    try:
+        dossier.start_check(project_id, document_id, visitor.lang, visitor.user_id, visitor.session_id)
+    except runs.Busy:
+        return RedirectResponse(back + "&error=busy", status_code=303)
+    return RedirectResponse(back, status_code=303)
 
 
 @router.post("/p/{project_id}/analyse")
@@ -166,7 +197,15 @@ def review(request: Request, project_id: int, document_id: str = Form(...), node
     document itself (node = 0: the user's call). Clicking a section's current mark again clears it."""
     visitor, _ = _own_project(request, project_id)
     try:
-        if node == "rest":
+        if node == "accept":  # the check's suggestions, for the sections still to review
+            marks = dossier.reviews(project_id)
+            target = {"complies": "complies", "action": "action", "not_relevant": "not_relevant"}
+            for (doc, node_id), c in dossier.checks(project_id).items():
+                if (doc == document_id and c["suggestion"] in target
+                        and not marks.get((doc, node_id), {}).get("status")
+                        and node_id in (dossier.decisions(project_id).get(doc) or {}).get("sections", [])):
+                    dossier.set_review(project_id, doc, node_id, target[c["suggestion"]])
+        elif node == "rest":
             if status not in dossier.SECTION_STATUSES:
                 raise ValueError(status)
             marks = dossier.reviews(project_id)
@@ -187,7 +226,9 @@ def review(request: Request, project_id: int, document_id: str = Form(...), node
         return RedirectResponse(f"/p/{project_id}" + (f"#{card['anchor']}" if card else ""), status_code=303)
     if card in v["documents"]["not_applicable"]:  # excluded by the user: it leaves the review list
         return Response(status_code=204, headers={"HX-Redirect": f"/p/{project_id}"})
-    return render(request, "project_doc.html", p=v["project"], d=card, v=v)
+    context = _check_context(project_id, [card])
+    return render(request, "project_doc.html", p=v["project"], d=card, v=v, est=context["estimates"][document_id],
+                  busy=context["busy"], has_source=context["has_source"])
 
 
 @router.get("/p/{project_id}/changes", response_class=HTMLResponse)

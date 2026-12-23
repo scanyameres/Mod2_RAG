@@ -10,6 +10,12 @@ so the demo looks like a dossier in progress, as in the mockup. Reasons, facts a
 written in English and translated into the other interface languages in one call each, so
 every language shows the same decisions.
 
+    uv run python -m rulebook.seed_demo --checks
+
+adds the invented technical description (samples/memoria_office_terrassa.pdf) to the snapshot
+and runs the automatic compliance check of CHECK_DOCUMENTS once per interface language (paid,
+about $0.05 per document and language), so the demo shows findings at no cost to visitors.
+
 Visitors get a copy of the snapshot at no cost with dossier.load_demo() ("Open the demo project").
 """
 
@@ -33,6 +39,8 @@ BRIEF = {
     "de": "Neubau eines Bürogebäudes in Terrassa: Erdgeschoss + 4, Tiefgarage, öffentliches Café. Erfundenes Beispiel.",
 }
 LEFT_MISSING = ("evacuation_height_m", "poum_zone")  # So the demo looks in progress.
+TECHNICAL_PDF = settings.PROJECT_ROOT / "samples" / "memoria_office_terrassa.pdf"
+CHECK_DOCUMENTS = ("cte/Dcc Seguridad de Utilización y Accesibilidad.pdf", "cte/Dcc Seguridad en caso de Incendio.pdf")
 
 TRANSLATE_PROMPT = """Translate the values of this JSON object from English into {language}. They are short texts of a building-regulations app for architects (facts of a project, reasons why a regulation applies, topics of regulations). Keep numbers, units, names of regulations and anything in quotation marks unchanged. Reply with JSON only, the same keys: {{"texts": {{...}}}}
 
@@ -103,14 +111,49 @@ def generate(out: Path = dossier.DEMO_FILE) -> dict:
             "file": str(out)}
 
 
+def generate_checks(out: Path = dossier.DEMO_FILE, documents: tuple[str, ...] = CHECK_DOCUMENTS) -> dict:
+    """Add the technical description to the snapshot and store the check of `documents` in every
+    language (each language is a separate run: requirements and explanations are written in it)."""
+    snapshot = json.loads(out.read_text(encoding="utf-8"))
+    files = [f for f in snapshot["project"].get("files", []) if f["file_name"] != TECHNICAL_PDF.name]
+    files.append({"file_name": TECHNICAL_PDF.name, "text": dossier.file_text(TECHNICAL_PDF.name, TECHNICAL_PDF.read_bytes())})
+    snapshot["project"]["files"] = files
+    out.write_text(json.dumps(snapshot, ensure_ascii=False, indent=1), encoding="utf-8")
+    db.configure(app_path=Path(tempfile.mkdtemp(prefix="rulebook-demo-")) / "app.db")
+    results: dict[tuple[str, str], dict] = {}
+    cost = 0.0
+    for lang in settings.LANGUAGES:
+        project_id = dossier.load_demo(None, f"demo-{lang}", lang)
+        for document_id in documents:
+            run_id = dossier.start_check(project_id, document_id, lang, None, f"demo-{lang}", wait=True)
+            if runs.get(run_id)["status"] != "done":
+                raise SystemExit(f"The check failed: {runs.get(run_id)['error']}")
+            titles = {n["id"]: n["title"] for n in library.outline(document_id, settings.TRIAGE_OUTLINE_DEPTH)}
+            for (doc, node_id), c in dossier.checks(project_id).items():
+                if doc == document_id:
+                    entry = results.setdefault((doc, titles[node_id]), {})
+                    entry[lang] = {"suggestion": c["suggestion"], "requirements": c["requirements"]}
+            with db.app() as con:
+                cost += con.execute("SELECT SUM(cost) FROM ledger WHERE run_id=?", (run_id,)).fetchone()[0] or 0.0
+    snapshot["checks"] = [{"document_id": doc, "section": section, "result": by_lang}
+                          for (doc, section), by_lang in sorted(results.items())]
+    snapshot["checks_cost_usd"] = round(cost, 5)
+    out.write_text(json.dumps(snapshot, ensure_ascii=False, indent=1), encoding="utf-8")
+    return {"sections": len(results), "cost_usd": round(cost, 5)}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--generate", action="store_true", help="run the paid analysis and write samples/demo_project.json")
+    parser.add_argument("--checks", action="store_true", help="run the paid compliance check of the demo documents")
     args = parser.parse_args()
-    if not args.generate:
+    if not (args.generate or args.checks):
         parser.print_help()
         return
-    print(json.dumps(generate(), indent=1))
+    if args.generate:
+        print(json.dumps(generate(), indent=1))
+    if args.checks:
+        print(json.dumps(generate_checks(), indent=1))
 
 
 if __name__ == "__main__":

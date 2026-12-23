@@ -79,3 +79,20 @@ span.mk-complies{color:var(--ok);background:var(--okbg);border-color:var(--ok)}s
 .review[data-filter=pending] .rsec:not(.st-pending),.review[data-filter=action] .rsec:not(.st-action),
 .review[data-filter=complies] .rsec:not(.st-complies),.review[data-filter=not_relevant] .rsec:not(.st-not_relevant){display:none}
 .review .rdoc.nomatch{display:none}
+/* Automatic check */
+.checkbox{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--accbg);border-radius:10px;padding:12px 14px;margin-top:12px}
+.checkbox .state{font-size:13.5px;margin-top:3px}
+.checkbox .btn[disabled]{opacity:.5;cursor:not-allowed}
+.sline{margin:4px 0 0 17px;font-size:12.5px}
+.sugg{display:inline-block;vertical-align:middle}
+.sugg[open]{display:block;margin-bottom:4px}
+.sugg>summary{display:inline;cursor:pointer;list-style:none}
+.sugg>summary::-webkit-details-marker{display:none}
+.sgchip{white-space:nowrap;border-radius:99px;padding:1px 8px;font-weight:600;font-size:12px;border:1px dashed currentColor}
+.sg-complies .sgchip{color:var(--ok)}.sg-action .sgchip{color:var(--no)}.sg-missing_data .sgchip{color:var(--chk)}.sg-not_relevant .sgchip{color:var(--na)}
+.acc{display:inline;margin-left:6px}.acc .mk{min-height:24px;padding:1px 8px}
+.reqs{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+.rq{border-left:3px solid var(--line);padding:2px 0 2px 10px}
+.rq-complies{border-color:var(--ok)}.rq-does_not_comply{border-color:var(--no)}.rq-missing_data{border-color:var(--chk)}
+.rq-complies .rqst{color:var(--ok)}.rq-does_not_comply .rqst{color:var(--no)}.rq-missing_data .rqst{color:var(--chk)}
+.rq .lbl{font-weight:600}
