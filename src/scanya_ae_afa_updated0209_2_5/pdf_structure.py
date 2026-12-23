@@ -1,0 +1,444 @@
+"""Split a PDF along its own structure: articles and sections, not only headings in the text.
+
+Used by chunking.split_file() for PDFs; text files keep the heading rules of chunking.py.
+Ported from Rulebook (the rebuild of this app, `rulebook/src/rulebook/ingest.py`), so both
+apps cut the library the same way. No model and no database.
+
+How a PDF is read
+-----------------
+1. **Rows.** Every page's text lines are grouped into rows (lines on the same baseline, in the
+   same column), each with its font size, boldness and position (PyMuPDF). Two-column text is
+   read left column first. Running headers and footers (rows in
+   the top or bottom band that repeat on many pages, and bare page numbers) are dropped.
+2. **Tree.** From the PDF bookmarks when they describe the document (leftovers such as
+   "portada.pdf" or "P" do not count); each bookmark is placed at the row of
+   its page that carries its title. Otherwise from the headings found in the layout: bold rows
+   larger than the body text (level = font size), and bold body-size rows that start like a
+   heading ("Títol", "Capítol", "Sección", "Article 12", "1.2.3 …"; level = that pattern). The
+   four highest levels are kept. Table-of-contents pages and cover pages are skipped.
+3. **Kind.** In the commented editions of the CTE ("… con comentarios"), the ministry's
+   commentary is printed 1.5–2.5 pt smaller than the binding text; a chunk never mixes the two.
+4. **Chunks.** The rows under each section are cut into pieces of about `settings.CHUNK_SIZE`
+   characters overlapping by `settings.CHUNK_OVERLAP`. A chunk never spans two sections or two
+   pages, so its page is exact. Its section is the path of titles ("SI 3 › 4 Dimensionado …").
+
+Public: parse(), split_pdf().
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from collections import Counter
+from dataclasses import dataclass, field
+
+import pymupdf
+
+from scanya_ae_afa_updated0209_2_5 import settings
+from scanya_ae_afa_updated0209_2_5.chunking import SECTION_SEPARATOR, Chunk
+
+BINDING, COMMENTARY = "binding", "commentary"
+MAX_LEVELS = 4  # Heading levels kept when the tree comes from the layout.
+BAND = 0.08  # Top and bottom share of a page where running headers and footers live.
+COMMENTED = re.compile(r"con\s+comentarios", re.IGNORECASE)
+LEADER = re.compile(r"(\.\s?){4,}|…{2,}")  # Dot leaders of a table of contents.
+CONTENTS = re.compile(r"^(índice|indice|index|índex|sumari|sumario|contents|inhalt|inhaltsverzeichnis)$", re.I)
+
+# Heading patterns of body-size bold rows → level (smaller = higher). Numbered headings
+# ("1.2.3 Title") get 4 + the number of their parts.
+_PATTERNS = [
+    (re.compile(r"^(t[íi]tol|t[íi]tulo|title|part[e]?|libro|llibre)\b", re.I), 1),
+    (re.compile(r"^(anejo|annex|anexo|ap[èé]ndix|ap[ée]ndice)\b", re.I), 1),
+    (re.compile(r"^(cap[íi]tol|cap[íi]tulo|chapter)\b", re.I), 2),
+    (re.compile(r"^(secci[óo]n?|section|subsecci[óo]n?)\b", re.I), 3),
+    (re.compile(r"^(art[íi]culo|article|art\.)\s*\d", re.I), 4),
+    (re.compile(r"^(disposici[óo]n?)\b", re.I), 2),
+]
+_NUMBERED = re.compile(r"^((?:[A-Z]\.)?\d{1,2}(?:\.\d{1,2}){0,4})\.?\s+\S")  # "1.2", "C.1"
+
+
+@dataclass
+class Row:
+    """One line of text on a page (lines on the same baseline merged)."""
+
+    page: int  # 1-based
+    y: float  # top, in points
+    bottom: float
+    size: float
+    bold: bool
+    text: str
+    kind: str = BINDING
+    order: int = 0  # position in reading order (set by parse)
+
+
+@dataclass
+class NodeSpec:
+    depth: int
+    title: str
+    page_start: int
+    y: float  # where the node starts on page_start
+    order: int = 0  # reading-order position of its first row: the rows from here on are its text
+    parent: int | None = None  # index in Parsed.nodes
+    page_end: int = 0
+
+
+@dataclass
+class PassageSpec:
+    node: int | None  # index in Parsed.nodes
+    page: int
+    kind: str
+    text: str
+    section: str
+
+
+@dataclass
+class Parsed:
+    pages: int
+    words: int
+    structure: str
+    nodes: list[NodeSpec] = field(default_factory=list)
+    passages: list[PassageSpec] = field(default_factory=list)
+
+
+# --------------------------------------------------------------------------- reading a PDF
+
+def _clean(text: str) -> str:
+    text = text.replace("\u00ad", "").replace("\ufb01", "fi").replace("\ufb02", "fl")
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _rows(doc: pymupdf.Document) -> tuple[list[Row], list[float]]:
+    """All rows of the document in reading order, and the height of each page."""
+    rows, heights = [], []
+    for page in doc:
+        heights.append(page.rect.height)
+        lines = []
+        for block in page.get_text("dict", flags=pymupdf.TEXTFLAGS_TEXT & ~pymupdf.TEXT_PRESERVE_LIGATURES)["blocks"]:
+            for line in block.get("lines", []):
+                spans = [s for s in line["spans"] if s["text"].strip()]
+                if spans:
+                    lines.append((line["bbox"], spans))
+        groups: list[list] = []
+        last_column = None
+        for column, bbox, spans in _reading_order(lines, page.rect.width):
+            if groups and column == last_column and abs(groups[-1][0][0][1] - bbox[1]) < 2.5:
+                groups[-1].append((bbox, spans))
+            else:
+                groups.append([(bbox, spans)])
+            last_column = column
+        for group in groups:
+            group.sort(key=lambda item: item[0][0])
+            spans = [s for _, ss in group for s in ss]
+            main = max(spans, key=lambda s: len(s["text"].strip()))
+            text = _clean(" ".join(s["text"] for s in spans))
+            if not text:
+                continue
+            bold = bool(main["flags"] & 16) or "bold" in main["font"].lower() or "black" in main["font"].lower()
+            rows.append(Row(page.number + 1, min(b[1] for b, _ in group), max(b[3] for b, _ in group),
+                            round(main["size"], 1), bold, text))
+    return rows, heights
+
+
+def _reading_order(lines: list, width: float) -> list[tuple[int, tuple, list]]:
+    """A page's lines in reading order, as (column, bbox, spans); column 0 left / whole, 1 right.
+
+    Top to bottom, except a stretch of two-column text (between lines that cross the middle of
+    the page), which is read left column first, then right. A stretch only counts as two
+    columns when both sides hold 5+ lines of a typical width of at least a quarter of the page:
+    a table with narrow cells keeps its rows together.
+    """
+    middle, margin = width / 2, 0.02 * width
+    lines = sorted(lines, key=lambda item: (item[0][1], item[0][0]))
+
+    def side(bbox) -> int | None:
+        if bbox[2] <= middle + margin:
+            return 0
+        return 1 if bbox[0] >= middle - margin else None
+
+    def wide(column: list) -> bool:
+        widths = sorted(b[2] - b[0] for b, _ in column)
+        return widths[len(widths) // 2] >= 0.25 * width
+
+    ordered: list[tuple[int, tuple, list]] = []
+    stretch: list = []
+
+    def flush() -> None:
+        left = [line for line in stretch if side(line[0]) == 0]
+        right = [line for line in stretch if side(line[0]) == 1]
+        if len(left) >= 5 and len(right) >= 5 and wide(left) and wide(right):
+            ordered.extend((0, b, s) for b, s in left)
+            ordered.extend((1, b, s) for b, s in right)
+        else:
+            ordered.extend((0, b, s) for b, s in stretch)
+        stretch.clear()
+
+    for bbox, spans in lines:
+        if side(bbox) is None:  # crosses the middle: ends a stretch of columns
+            flush()
+            ordered.append((0, bbox, spans))
+        else:
+            stretch.append((bbox, spans))
+    flush()
+    return ordered
+
+
+def _drop_running_rows(rows: list[Row], heights: list[float]) -> list[Row]:
+    """Remove running headers, footers and page numbers."""
+    pages = len(heights)
+
+    def in_band(r: Row) -> bool:
+        h = heights[r.page - 1]
+        return r.y < h * BAND or r.bottom > h * (1 - BAND)
+
+    def key(r: Row) -> str:
+        return re.sub(r"\d+", "#", r.text.lower())
+
+    counts = Counter()
+    for page, texts in _by_page({(r.page, key(r)) for r in rows if in_band(r)}).items():
+        counts.update(texts)
+    repeated = {k for k, n in counts.items() if pages >= 4 and n >= max(2, 0.3 * pages)}
+    return [r for r in rows if not (in_band(r) and (key(r) in repeated or re.fullmatch(r"[-–\s\d/|.]*|p[àa]g(ina)?\.? ?\d+.*", r.text, re.I)))]
+
+
+def _by_page(pairs: set[tuple[int, str]]) -> dict[int, set[str]]:
+    result: dict[int, set[str]] = {}
+    for page, text in pairs:
+        result.setdefault(page, set()).add(text)
+    return result
+
+
+def _body_size(rows: list[Row]) -> float:
+    """The largest font size holding at least 15 % of the characters (see module docstring)."""
+    chars = Counter()
+    for r in rows:
+        chars[round(r.size)] += len(r.text)
+    total = sum(chars.values()) or 1
+    big = [size for size, n in chars.items() if n >= 0.15 * total]
+    return float(max(big) if big else (chars.most_common(1)[0][0] if chars else 10))
+
+
+def _mark_commentary(rows: list[Row], body: float, commented: bool) -> None:
+    if not commented:
+        return
+    for r in rows:
+        if body - 2.6 <= r.size <= body - 1.4:
+            r.kind = COMMENTARY
+
+
+# --------------------------------------------------------------------------- the tree
+
+def _norm(text: str) -> str:
+    text = unicodedata.normalize("NFKD", text.lower())
+    return re.sub(r"[^a-z0-9]+", " ", "".join(c for c in text if not unicodedata.combining(c))).strip()
+
+
+def _useful_bookmarks(toc: list, pages: int) -> bool:
+    """True if the bookmarks describe the document. Some PDFs carry leftovers of how they were
+    assembled ("portada.pdf", "P", "R"): with fewer than max(3, pages / 20) real titles (four
+    letters or more, not a file name), the headings of the layout give the better tree."""
+    titles = {_norm(entry[1]) for entry in toc
+              if len(re.findall(r"[^\W\d_]", entry[1])) >= 4 and not re.search(r"\.pdf\s*$", entry[1], re.I)}
+    return len(titles) >= max(3, pages // 20)
+
+
+def _tree_from_bookmarks(toc: list, rows: list[Row]) -> list[NodeSpec]:
+    by_page: dict[int, list[tuple[str, Row]]] = {}
+    for r in rows:
+        by_page.setdefault(r.page, []).append((_norm(r.text), r))
+    nodes = []
+    for entry in toc:
+        level, title, page = entry[0], _clean(entry[1]), entry[2]
+        if page < 1 or not title:
+            continue
+        y, wanted = 0.0, _norm(title)
+        # Not found on its page: the node starts with the page's first row.
+        order = next((r.order for r in rows if r.page >= page), len(rows))
+        for have, r in by_page.get(page, []):
+            if len(have) >= 4 and (have.startswith(wanted[:30]) or wanted.startswith(have)):
+                y, order = max(r.y - 1, 0.0), r.order
+                break
+        nodes.append(NodeSpec(level, title, page, y, order))
+    return nodes
+
+
+def _pattern_level(text: str) -> int | None:
+    for pattern, level in _PATTERNS:
+        if pattern.match(text):
+            return level
+    m = _NUMBERED.match(text)
+    if m and re.search(r"[A-Za-zÀ-ÿ]{3}", text):
+        return 4 + len(m.group(1).split("."))
+    return None
+
+
+def _tree_from_headings(rows: list[Row], body: float, pages: int) -> list[NodeSpec]:
+    toc_pages = {p for p, n in Counter(r.page for r in rows if LEADER.search(r.text)).items() if n >= 4}
+    toc_pages |= {r.page for r in rows if CONTENTS.match(r.text)}
+    candidates: list[tuple[tuple, Row]] = []  # (level key, row)
+    for r in rows:
+        if r.page in toc_pages or r.kind == COMMENTARY or len(r.text) > 150 or LEADER.search(r.text):
+            continue
+        if (r.page == 1 and pages >= 10) or not re.search(r"[A-Za-zÀ-ÿ]{2}", r.text):
+            continue  # the cover of a long document, or a formula
+        if r.size >= body + 0.9 and (r.bold or r.size >= body + 3):
+            # Level by size; within one size, "1.2.3" is below "1.2", which is below "1".
+            numbered = _NUMBERED.match(r.text)
+            key = (-round(r.size * 2) / 2, len(numbered.group(1).split(".")) - 1 if numbered else 0)
+        elif r.bold and abs(r.size - body) < 0.9 and (level := _pattern_level(r.text)) is not None:
+            key = (-body, level)
+        else:
+            continue
+        candidates.append((key, r))
+    # A table of contents without dot leaders: a page holding 3+ headings that come again later.
+    seen_later: Counter = Counter()
+    last_page: dict[str, int] = {}
+    for _, r in candidates:
+        last_page[_norm(r.text)] = r.page
+    for _, r in candidates:
+        if last_page[_norm(r.text)] > r.page:
+            seen_later[r.page] += 1
+    candidates = [(k, r) for k, r in candidates if seen_later[r.page] < 3]
+    # A level seen on one page only is a cover or a title page, not a heading level.
+    pages_of: dict[tuple, set[int]] = {}
+    for key, r in candidates:
+        pages_of.setdefault(key, set()).add(r.page)
+    keys = sorted(k for k, ps in pages_of.items() if len(ps) >= 2 or pages < 10)[:MAX_LEVELS]
+    level_of = {k: i + 1 for i, k in enumerate(keys)}
+    nodes: list[NodeSpec] = []
+    previous: Row | None = None
+    for key, r in candidates:
+        node = nodes[-1] if nodes else None
+        # A heading written over two lines: same size, same page, right below, no new number.
+        if (previous and node and previous.size == r.size and node.page_start == r.page
+                and 0 <= r.y - previous.bottom < 1.2 * r.size and _pattern_level(r.text) is None):
+            node.title = node.title[:-1] + r.text if node.title.endswith("-") else f"{node.title} {r.text}"
+            previous = r
+        elif key in level_of and re.search(r"[A-Za-zÀ-ÿ]{4}", r.text):
+            nodes.append(NodeSpec(level_of[key], r.text, r.page, max(r.y - 1, 0.0), r.order))
+            previous = r
+        else:
+            previous = None
+    return nodes
+
+
+def _link_tree(nodes: list[NodeSpec], heights: list[float]) -> None:
+    """Set depth (1 = top, no gaps), parent and page_end of nodes in pre-order."""
+    stack: list[tuple[int, int]] = []  # (level, index)
+    levels = [n.depth for n in nodes]
+    for i, n in enumerate(nodes):
+        while stack and stack[-1][0] >= levels[i]:
+            stack.pop()
+        n.parent = stack[-1][1] if stack else None
+        n.depth = nodes[n.parent].depth + 1 if n.parent is not None else 1
+        stack.append((levels[i], i))
+    last = len(heights)
+    for i, n in enumerate(nodes):
+        end = last
+        for later in nodes[i + 1:]:
+            if later.depth <= n.depth:
+                end = later.page_start if later.y > 0.15 * heights[later.page_start - 1] else later.page_start - 1
+                break
+        n.page_end = max(n.page_start, min(end, last))
+
+
+def _section_paths(nodes: list[NodeSpec]) -> list[str]:
+    paths = []
+    for n in nodes:
+        paths.append(n.title if n.parent is None else paths[n.parent] + SECTION_SEPARATOR + n.title)
+    return paths
+
+
+# --------------------------------------------------------------------------- passages
+
+def split(text: str, size: int = settings.CHUNK_SIZE, overlap: int = settings.CHUNK_OVERLAP) -> list[str]:
+    """Cut a text into pieces of about `size` characters that overlap by about `overlap`.
+
+    Cuts fall after a sentence or line end when there is one in the last 40 % of a piece,
+    else at a space.
+    """
+    text = text.strip()
+    if len(text) <= size:
+        return [text] if text else []
+    pieces, start = [], 0
+    while start < len(text):
+        end = min(start + size, len(text))
+        if end < len(text):
+            window = text[start + int(size * 0.6):end]
+            cut = max(window.rfind(". "), window.rfind("\n"), window.rfind("; "))
+            if cut < 0:
+                cut = window.rfind(" ")
+            if cut >= 0:
+                end = start + int(size * 0.6) + cut + 1
+        pieces.append(text[start:end].strip())
+        if end >= len(text):
+            break
+        next_start = max(end - overlap, start + 1)
+        space = text.find(" ", next_start)
+        start = space + 1 if 0 <= space < end else next_start
+    return [p for p in pieces if p]
+
+
+def _passages(rows: list[Row], nodes: list[NodeSpec]) -> list[PassageSpec]:
+    """Group rows by (node, page, kind) runs and cut each run into passages."""
+    starts = sorted(range(len(nodes)), key=lambda i: (nodes[i].order, i))
+    paths = _section_paths(nodes)
+    result: list[PassageSpec] = []
+    run: list[Row] = []
+    run_node: int | None = None
+    pointer = -1
+
+    def flush() -> None:
+        if not run:
+            return
+        parts = [run[0].text]
+        for before, row in zip(run, run[1:]):
+            gap = row.y - before.bottom
+            if parts[-1].endswith("-") and not parts[-1].endswith(" -") and row.text[:1].islower():
+                parts[-1] = parts[-1][:-1] + row.text  # a word cut at the end of the line
+            elif gap > 0.6 * row.size or gap < -row.size:
+                parts.append("\n" + row.text)  # a new paragraph, or the top of the next column
+            else:
+                parts.append(" " + row.text)
+        section = paths[run_node] if run_node is not None else ""
+        for piece in split("".join(parts)):
+            if len(piece) >= 3:
+                result.append(PassageSpec(run_node, run[0].page, run[0].kind, piece, section))
+        run.clear()
+
+    for r in rows:
+        while pointer + 1 < len(starts) and nodes[starts[pointer + 1]].order <= r.order:
+            pointer += 1
+        node = starts[pointer] if pointer >= 0 else None
+        if run and (node != run_node or r.page != run[-1].page or r.kind != run[-1].kind):
+            flush()
+        run_node = node
+        run.append(r)
+    flush()
+    return result
+
+
+def parse(data: bytes) -> Parsed:
+    """Read one PDF (its bytes) into its tree and passages. Raises the errors of pymupdf.open."""
+    with pymupdf.open(stream=data, filetype="pdf") as doc:
+        rows, heights = _rows(doc)
+        toc = doc.get_toc()
+    rows = _drop_running_rows(rows, heights)
+    for order, r in enumerate(rows):
+        r.order = order
+    body = _body_size(rows)
+    first_pages = " ".join(r.text for r in rows if r.page <= 3)
+    _mark_commentary(rows, body, bool(COMMENTED.search(first_pages)))
+    if _useful_bookmarks(toc, len(heights)):
+        structure, nodes = "bookmarks", _tree_from_bookmarks(toc, rows)
+    else:
+        structure, nodes = "headings", _tree_from_headings(rows, body, len(heights))
+    if not nodes:
+        structure = "none"
+    _link_tree(nodes, heights)
+    words = sum(len(r.text.split()) for r in rows)
+    return Parsed(len(heights), words, structure, nodes, _passages(rows, nodes))
+
+
+def split_pdf(data: bytes) -> list[Chunk]:
+    """The chunks of a PDF: one per passage, with its exact page and its section path."""
+    return [Chunk(p.text, p.page, p.section) for p in parse(data).passages]

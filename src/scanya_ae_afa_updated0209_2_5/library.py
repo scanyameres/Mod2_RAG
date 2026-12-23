@@ -51,7 +51,7 @@ def _read_chunks(file_name: str, data: bytes) -> tuple[list[chunking.Chunk], lis
     question like "ventilation in bathrooms" also finds a passage that only says "40 m³/h"
     below the heading "Bäder › Lüftung".
     """
-    chunks = chunking.split_pages(chunking.read_pages(file_name, data))
+    chunks = chunking.split_file(file_name, data)
     title = Path(file_name).stem
     return chunks, [f"{title}\n{chunk.section}\n{chunk.text}" for chunk in chunks]
 

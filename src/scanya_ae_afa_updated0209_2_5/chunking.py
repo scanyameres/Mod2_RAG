@@ -1,5 +1,7 @@
 """Turn an uploaded file into text chunks (no API calls, no database).
 
+split_file() is what the library uses: PDFs are cut along their own structure (bookmarks or
+the layout of their headings, see pdf_structure.py); text files with the rules below.
 read_pages() extracts the text (PDF: one text per page; .txt/.md: the whole file).
 split_pages() cuts it into overlapping chunks. Every chunk remembers:
 - its page number, and
@@ -9,7 +11,7 @@ so a reference can say where in the document a passage is, not only on which pag
 Headings are recognised from the text itself with cautious rules (see _read_heading()). A
 document without recognisable headings simply gets chunks with an empty section.
 
-Public: Chunk, read_pages(), split_pages().
+Public: Chunk, split_file(), read_pages(), split_pages().
 """
 
 import io
@@ -70,6 +72,20 @@ class Chunk:
     text: str
     page: int | None
     section: str = ""
+
+
+def split_file(file_name: str, data: bytes) -> list[Chunk]:
+    """The chunks of a library file. Raises ValueError like read_pages()."""
+    pages = read_pages(file_name, data)  # checks size, type and that there is text
+    if Path(file_name).suffix.lower() != ".pdf":
+        return split_pages(pages)
+    from scanya_ae_afa_updated0209_2_5 import pdf_structure  # imports this module
+
+    try:
+        chunks = pdf_structure.split_pdf(data)
+    except Exception as error:  # pymupdf may fail on a file that pypdf could read
+        raise ValueError(f"Could not read the PDF: {error}") from error
+    return chunks or split_pages(pages)
 
 
 def read_pages(file_name: str, data: bytes) -> list[tuple[int | None, str]]:
