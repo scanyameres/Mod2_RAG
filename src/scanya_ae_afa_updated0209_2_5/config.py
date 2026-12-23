@@ -46,7 +46,7 @@ def get_client(provider: str) -> OpenAI:
 
 
 def get_chat_model(model_name: str, temperature: float = 0.0) -> BaseChatModel:
-    """Return a LangChain chat model for an OpenRouter model id (e.g. "openai/gpt-6-luna").
+    """Return a LangChain chat model for an OpenRouter model id (e.g. "anthropic/claude-haiku-5.5").
 
     Uses the same key as get_client("OpenRouter"). `temperature` 0 makes the answers as
     repeatable as the model allows; the app passes settings.TEMPERATURE.

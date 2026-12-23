@@ -30,7 +30,7 @@ ADMIN_ROLE = "admin"
 # --- Models (OpenRouter ids) ---
 # Chat models the user can choose from. The first one is the default.
 CHAT_MODELS = (
-    "openai/gpt-6-luna",
+    "anthropic/claude-haiku-5.5",
     "anthropic/claude-sonnet-5.5",
     "openai/gpt-6.1-sol",
 )
@@ -73,7 +73,7 @@ MAX_AGENT_STEPS = 30
 # Small, cheap model that checks each question for prompt injection and scope before the
 # chosen chat model answers it. The cheapest model of the list on purpose: the check is a
 # simple yes/no, and choosing a bigger chat model should not make it more expensive.
-GUARD_MODEL = "openai/gpt-6-luna"
+GUARD_MODEL = "anthropic/claude-haiku-5.5"
 # Characters of the assistant's last answer shown to the guard, so it can judge follow-ups.
 GUARD_CONTEXT_CHARS = 1_000
 

@@ -12,7 +12,7 @@ Cost of one request (request_cost()):
    prices from https://openrouter.ai/api/v1/models (an estimate).
 
 A usage dict maps a model id to its totals, and is plain data so it can be saved as JSON:
-    {"openai/gpt-6-luna": {"requests": 3, "input_tokens": 5200, "output_tokens": 640,
+    {"anthropic/claude-haiku-5.5": {"requests": 3, "input_tokens": 5200, "output_tokens": 640,
                            "cost": 0.0041, "unpriced": 0}}
 "unpriced" counts requests whose cost is unknown (no reported cost and no price found).
 
