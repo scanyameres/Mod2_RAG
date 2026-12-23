@@ -1,6 +1,6 @@
 """Costs of the chat: what each request to a chat model cost, added up per model (no Streamlit code).
 
-Taken from the Sprint 1 project (scanya-AE.AFA.updated0209.1.6, pricing.py): the price list
+Reused from an earlier project's pricing.py: the price list
 from the OpenRouter models endpoint and format_usd() are unchanged. Changed for this project:
 the chat is a LangChain agent that makes several model requests per answer, and LangChain
 returns the token counts of each request, so costs are added up per model in a "usage" dict

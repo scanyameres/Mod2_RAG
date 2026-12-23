@@ -1,7 +1,6 @@
-# Building Rules Assistant (Sprint 2)
+# Building Rules Assistant
 
 A chatbot that helps find the building regulations and standards that apply to a project, from documents in a knowledge base. Built with LangChain, OpenRouter, LanceDB and Streamlit.
-Task description: [docs/125.md](docs/125.md).
 
 - **Chat** about the rules for your project; every answer lists its references: document, section (e.g. "Art. 6 Abstandsflächen" or "4 Bäder › 4.2 Lüftung"), page and the exact passage.
 - **Project input**: attach drafts, requirement lists or notes that describe the project.
@@ -16,7 +15,7 @@ Task description: [docs/125.md](docs/125.md).
 - **Three languages**: switch the interface between English, Catalan and German with the flags at the top of the sidebar. Ask in any language: the assistant answers in the language of the question, also when the documents are in Spanish or Catalan.
 - **Costs**: the line below the chat shows the estimated cost of the chat so far and what you spent of your limit; its details show the cost per model and the total of the logged-in user.
 
-**Status:** knowledge base with the real documents (CTE, GENCAT, POUM Terrassa) indexed; tested with the real API key and offline with fake models (`uv run pytest`). See [docs/TASKS.md](docs/TASKS.md).
+**Status:** knowledge base with the real documents (CTE, GENCAT, POUM Terrassa) indexed; tested with the real API key and offline with fake models (`uv run pytest`).
 
 ## Setup
 
@@ -26,7 +25,7 @@ Task description: [docs/125.md](docs/125.md).
    uv sync
    ```
 
-2. OpenRouter API key ([get one here](https://openrouter.ai/keys)). The app reads `OPENROUTER_API_KEY` the same way as the Sprint 1 project: from the environment, or from a `.env` file in the project root (copy `.env.example` to `.env` and fill it in; the file is git-ignored). If the key is already set as an environment variable, there is nothing to do.
+2. OpenRouter API key ([get one here](https://openrouter.ai/keys)). The app reads `OPENROUTER_API_KEY` from the environment, or from a `.env` file in the project root (copy `.env.example` to `.env` and fill it in; the file is git-ignored). If the key is already set as an environment variable, there is nothing to do.
 
 ## Run
 
@@ -86,10 +85,9 @@ What to know about the hosted app:
 | `.streamlit/config.toml` | Streamlit theme and upload limit. |
 | `.env.example` | Template for the API key (and the optional history backup). |
 | `.streamlit/secrets.toml.example` | Template for the Secrets of the hosted app. |
-| `docs/` | Task description (`125.md`), architecture, task status and diagrams (`Schema.png`, `model_costs.png`). |
+| `docs/` | Architecture and diagrams (`Schema.png`, `model_costs.png`). |
 | `CLAUDE.md` | Working instructions for Claude Code. |
 
 ## Documentation
 
 - [docs/Architecture.md](docs/Architecture.md): components, how they work together, and design decisions.
-- [docs/TASKS.md](docs/TASKS.md): status of the core and optional tasks from [docs/125.md](docs/125.md) (the task description).

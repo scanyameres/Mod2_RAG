@@ -1,6 +1,6 @@
 """API client setup: one OpenAI SDK client, pointed at OpenRouter.
 
-Taken from the Sprint 1 project (scanya-AE.AFA.updated0209.1.6, config.py): PROVIDERS and
+Reused from an earlier project's config.py: PROVIDERS and
 get_client(), without the "OpenAI" provider, which this project does not use. Added for this project: get_chat_model(), because the LangChain
 agent needs a LangChain chat model instead of the plain SDK client.
 

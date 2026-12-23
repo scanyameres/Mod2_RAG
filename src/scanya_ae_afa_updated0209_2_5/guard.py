@@ -1,6 +1,6 @@
 """Prompt-injection guard: a small, cheap model checks each question before the chat agent runs (no Streamlit code).
 
-Idea (adapted from guard.py of the Sprint 1 project): the user's question is judged by
+Idea (adapted from guard.py of an earlier project): the user's question is judged by
 settings.GUARD_MODEL before it reaches the chat model the user chose. Only a question that
 is allowed goes on to the agent; a blocked one costs one small request instead of a full
 answer with searches.

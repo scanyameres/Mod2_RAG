@@ -41,3 +41,7 @@ Thumbs.db
 
 # Claude Code local-only settings
 .claude/settings.local.json
+
+# Course material: kept out of the repository (the app is documented as a project of its own)
+docs/TASKS.md
+docs/125.md

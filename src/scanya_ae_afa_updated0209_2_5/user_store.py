@@ -1,6 +1,6 @@
 """Per-user history of conversations, as JSON files (no Streamlit code, no API calls).
 
-Adapted from the Sprint 1 project (scanya-AE.AFA.updated0209.1.6, user_store.py): there one
+Adapted from an earlier project's user_store.py: there one
 file per user held job profiles, here it holds conversations. No embeddings are needed.
 
 Each logged-in user has one file, data/users/<username>.json:

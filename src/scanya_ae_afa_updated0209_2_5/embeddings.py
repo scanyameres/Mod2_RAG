@@ -1,7 +1,7 @@
 """Embeddings: turn texts into vectors with the OpenRouter embedding model.
 
-A small LangChain-compatible wrapper around the OpenAI SDK client from config.get_client(),
-the same way the Sprint 2 labs call the embeddings API. The rest of the app only uses the two
+A small LangChain-compatible wrapper around the OpenAI SDK client from config.get_client().
+The rest of the app only uses the two
 standard methods, embed_documents() and embed_query(), so tests can pass a fake model instead.
 
 Embedding costs money too (per token of the embedded text), so every request is noted in the

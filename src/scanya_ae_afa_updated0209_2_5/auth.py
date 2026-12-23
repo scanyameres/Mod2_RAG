@@ -1,6 +1,6 @@
 """Optional user login with streamlit-authenticator, configured from config.yaml in the project root.
 
-Taken from the Sprint 1 project (scanya-AE.AFA.updated0209.1.6, auth.py). Changed for this
+Reused from an earlier project's auth.py. Changed for this
 project: the box is drawn in the sidebar (app.py), any non-empty password is accepted for a
 new account (see _AnyPassword), and current_user() tells the pages who is logged in.
 
