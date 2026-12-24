@@ -65,6 +65,7 @@ def test_sync_adds_new_files_and_removes_deleted_ones():
 
 def test_build_index_tool_asks_before_it_embeds(monkeypatch, capsys):
     monkeypatch.setattr(build_index, "get_embeddings", lambda: FakeEmbeddings(size=32))
+    monkeypatch.setattr(settings, "EMBEDDING_PRICE_PER_MILLION_TOKENS", 0.02)
     _copy_into_library("business", "new.txt", "Offices need a clear height of 2.50 m.")
 
     monkeypatch.setattr("builtins.input", lambda prompt: "n")
@@ -83,4 +84,4 @@ def test_build_index_tool_asks_before_it_embeds(monkeypatch, capsys):
     build_index.main(["--rebuild"])
     output = capsys.readouterr().out
     assert "all 1 file(s) are embedded again" in output and "1 document(s) indexed." in output
-    assert "Embedding: 10 tokens, $0.0000002." in output  # 10 tokens at the price in settings.py.
+    assert "Embedding: 10 tokens, $0.0000002." in output  # 10 tokens at $0.02 per million.

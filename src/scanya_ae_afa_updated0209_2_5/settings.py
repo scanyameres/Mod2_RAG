@@ -28,23 +28,30 @@ FONTS_DIR = PROJECT_ROOT / "assets" / "fonts"
 ADMIN_ROLE = "admin"
 
 # --- Models (OpenRouter ids) ---
-# Chat models the user can choose from. The first one is the default.
+# Chat models the user can choose from, from cheap to expensive. The first one is the default.
+# No OpenAI models: OpenAI refuses this OpenRouter account (see EMBEDDING_MODEL below).
 CHAT_MODELS = (
     "anthropic/claude-haiku-5.5",
+    "mistralai/mistral-5-flash",
+    "google/gemini-3.8-flash",
     "anthropic/claude-sonnet-5.5",
-    "openai/gpt-6.1-sol",
 )
 # 0 = the model picks the most likely wording every time, so the same question gives (nearly)
 # the same answer. Wanted here: the assistant quotes rules and values, it should not vary them.
 TEMPERATURE = 0.0
-# Multilingual, 1536 numbers per text. Changing it requires rebuilding the index
-# (Knowledge base page), because vectors of different models cannot be compared.
-EMBEDDING_MODEL = "openai/text-embedding-3-small"
+# Multilingual. Not an OpenAI model: OpenAI refuses this OpenRouter account (403, "violation
+# of provider Terms Of Service"). Changing it requires rebuilding the index (Knowledge base
+# page), because vectors of different models cannot be compared.
+EMBEDDING_MODEL = "qwen/qwen3-embedding-8b"
+# Numbers per vector. Qwen gives 4096 by default, but can shorten its vectors with little
+# loss; at 4096 the index file passes GitHub's 100 MB limit per file. Changing it also
+# requires rebuilding the index.
+EMBEDDING_DIMENSIONS = 1536
 EMBEDDING_BATCH_SIZE = 100  # Texts per embedding request.
-# USD per million tokens of EMBEDDING_MODEL on OpenRouter (checked 2026-11-24; update it with
+# USD per million tokens of EMBEDDING_MODEL on OpenRouter (checked 2026-12-24; update it with
 # the model). Used for the estimate shown before documents are embedded, and for the cost of
 # an embedding request when OpenRouter does not report it.
-EMBEDDING_PRICE_PER_MILLION_TOKENS = 0.02
+EMBEDDING_PRICE_PER_MILLION_TOKENS = 0.01
 
 # --- Chunking (characters) ---
 CHUNK_SIZE = 1000

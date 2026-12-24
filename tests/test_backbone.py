@@ -277,8 +277,8 @@ def test_embeddings_wrapper_batches_and_keeps_order(monkeypatch):
     requests = []
 
     class FakeEmbeddingsApi:
-        def create(self, model, input):
-            requests.append((model, list(input)))
+        def create(self, model, input, dimensions):
+            requests.append((model, list(input), dimensions))
             # Answer in reverse order, as an API may: the wrapper must sort by index.
             items = [type("Item", (), {"index": i, "embedding": [float(len(text))]}) for i, text in enumerate(input)]
             return type("Response", (), {"data": items[::-1]})
@@ -287,8 +287,9 @@ def test_embeddings_wrapper_batches_and_keeps_order(monkeypatch):
     monkeypatch.setattr(settings, "EMBEDDING_BATCH_SIZE", 2)
     vectors = OpenRouterEmbeddings().embed_documents(["a", "bb", "ccc"])
     assert vectors == [[1.0], [2.0], [3.0]]
-    assert [len(batch) for _, batch in requests] == [2, 1]
+    assert [len(batch) for _, batch, _ in requests] == [2, 1]
     assert requests[0][0] == settings.EMBEDDING_MODEL
+    assert requests[0][2] == settings.EMBEDDING_DIMENSIONS
 
 
 def test_citation_numbers():

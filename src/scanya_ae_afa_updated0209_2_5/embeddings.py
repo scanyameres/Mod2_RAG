@@ -30,7 +30,9 @@ class OpenRouterEmbeddings(Embeddings):
         vectors = []
         for start in range(0, len(texts), settings.EMBEDDING_BATCH_SIZE):
             batch = texts[start : start + settings.EMBEDDING_BATCH_SIZE]
-            response = client.embeddings.create(model=settings.EMBEDDING_MODEL, input=batch)
+            response = client.embeddings.create(
+                model=settings.EMBEDDING_MODEL, input=batch, dimensions=settings.EMBEDDING_DIMENSIONS
+            )
             # Each result carries the position of its text in the batch: sort to be safe.
             vectors.extend(item.embedding for item in sorted(response.data, key=lambda item: item.index))
             used = getattr(response, "usage", None)  # Token count, and on OpenRouter also the cost.

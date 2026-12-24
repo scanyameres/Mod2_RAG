@@ -77,7 +77,7 @@ def test_embedding_requests_are_noted_and_priced(monkeypatch):
     """OpenRouterEmbeddings notes tokens and cost of each request; pricing knows the embedding price."""
 
     class FakeEmbeddingsApi:
-        def create(self, model, input):
+        def create(self, model, input, dimensions):
             items = [type("Item", (), {"index": i, "embedding": [1.0]}) for i, _ in enumerate(input)]
             usage = type("Usage", (), {"prompt_tokens": 7 * len(input), "cost": 0.5})
             return type("Response", (), {"data": items, "usage": usage})
