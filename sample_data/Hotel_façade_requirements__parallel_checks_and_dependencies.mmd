@@ -1,0 +1,43 @@
+flowchart TD
+    n1(["Hotel in a historic centre. Assume Terrassa provisionally; confirm municipality and address before applying its POUM. [7]"])
+    n2["Define new build / extension / change of use / refurbishment. Check each DB’s scope; HR has existing-building exclusions. [23][40][41]"]
+    n3["In parallel: establish zoning, applicable composition rules and actual heritage status / Special Plan restrictions. [7][9][12]"]
+    n4["Combine scope + planning constraints. Survey geometry, openings, height, orientation, surroundings and room uses. [9][12][19][22][28][32][1]"]
+    n5["ENERGY: climate → U, Q100 targets; V/A → K limit where applicable. Include solar-control and condensation checks. [19][20][22][23][24]"]
+    n6["ACOUSTICS, if HR applies: official Ld + protected-room use → Table 2.1 D2m,nT,Atr target → verify façade/window solution. [31][32][40]"]
+    n7["RAIN: rainfall/wind zones + height + terrain → exposure (Table 2.6) → impermeability (2.5) → construction (2.7). [1][2][3][4]"]
+    n8["FIRE: height + system + cavity + public access → reaction-to-fire classes and cavity barriers; check floor/façade junctions. [13][14][15][16]"]
+    n9["WIND: location + height/exposure + geometry → qe = qb · ce · cp; use local coefficients for glazing, cladding and anchors. [28][30]"]
+    n10["GLAZING: impact-risk areas + barriers + level differences → required X(Y)Z classification under SUA 2, §1.3. [27]"]
+    n11["JOIN: coordinate one build-up, opening layout and window specification against all branch targets and planning limits. [9][19][27][30][32][3][13]"]
+    n12{"All applicable targets met and heritage constraints respected? HE/SUA alternatives require justification, not automatic exemption. [38][42][7]"}
+    n13["Obtain missing site/heritage inputs; finish detailed HE checks. SI 2 fire-spread and SI 5 access rules need further retrieval. [7][24][13][16]"]
+    n14("Issue coordinated façade targets and calculations only after remaining checks. Confirm official texts and authority determinations. [7][38][42]")
+    n1 --> n2
+    n1 --> n3
+    n2 --> n4
+    n3 --> n4
+    n4 -->|"Parallel"| n5
+    n4 -->|"Parallel"| n6
+    n4 -->|"Parallel"| n7
+    n4 -->|"Parallel"| n8
+    n4 -->|"Parallel"| n9
+    n4 -->|"Parallel"| n10
+    n5 --> n11
+    n6 --> n11
+    n7 --> n11
+    n8 --> n11
+    n9 --> n11
+    n10 --> n11
+    n11 --> n12
+    n12 -->|"No — revise and rerun affected checks"| n4
+    n12 -->|"Yes — close evidence gaps"| n13
+    n13 --> n14
+    classDef start fill:#eeeeee,stroke:#787878,color:#222
+    class n1 start
+    classDef question fill:#e3edf8,stroke:#3478be,color:#222
+    class n12 question
+    classDef step fill:#ffffff,stroke:#787878,color:#222
+    class n2,n3,n4,n5,n6,n7,n8,n9,n10,n11,n13 step
+    classDef result fill:#e2efec,stroke:#2f6f62,color:#222
+    class n14 result
